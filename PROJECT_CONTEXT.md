@@ -199,14 +199,14 @@ Completed so far:
 
 Continue Phase 9 from the plan:
 
-1. start the hardening pass now that all eight flagship lesson families are implemented and verified
+1. continue the hardening pass across the ten registered, verified lessons, including the first grid traversal (Rotting Oranges) and prefix DP (Word Break); keep the study map, prediction drill, and boundary-track geometry in regression coverage
 2. prioritize visual QA, viewport QA, and custom-input QA across the expanded lesson set before adding more breadth
 3. retune dense lesson stage composition now that execution visuals share the stage while code-state panels stay beside code
 4. audit all flagship lessons against the new pedagogical stage roles so the shell can stop treating mechanism views as generic side panels
 5. continue expanding cross-view execution tokens from the first array pilots into recursion, then into later code-trace rendering once the token contract feels stable
 6. continue the remaining visual hardening pass across flagship lessons now that the non-visual shell audit is complete
 7. broaden the new problem-selector catalog once more lessons exist, while keeping the route slug as the only lesson-selection source of truth
-8. ship the first `grid-traversal` flagship lessons, starting with Rotting Oranges and then Number of Islands, so matrix-based graph problems have a real stage-core board primitive instead of ad hoc visuals
+8. extend the verified `grid-traversal` family next with Number of Islands, reusing Rotting Oranges' stage-core board rather than adding ad hoc visuals; prefer further algorithm breadth only after the hardening pass
 
 ## Canonical Files
 
