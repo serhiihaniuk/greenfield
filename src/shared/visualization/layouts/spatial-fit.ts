@@ -75,20 +75,87 @@ export function spatialNodeSize(
   )
 }
 
-/** Authored graph coordinates can compress horizontally or vertically only
- * when physical node/label separation remains safe. Never overlap native
- * text or node faces merely to fit a small camera. */
-export function fitGraphPoints<
-  T extends Point & {
-    label: string
-    tokenStyle?: string
-    tokenLabel?: string
-    annotation?: string
-  },
->(points: T[], viewport: SpatialSize, diameter: number) {
+type GraphPoint = Point & {
+  label: string
+  tokenStyle?: string
+  tokenLabel?: string
+  annotation?: string
+}
+
+type GraphPairSpacing = {
+  dx: number
+  dy: number
+  // Maximum contemporaneous label dimensions, not future label text.
+  // The graph uses plain text labels (no padded chips); dimensions track that grammar.
+  variants: { firstWidth: number; secondWidth: number; verticalExtra: number }[]
+}
+export type GraphSpacing = GraphPairSpacing[]
+
+/** Record only dimensions on the same pair in the same frame. Keeping
+ * contemporaneous extrema avoids inventing collisions from two unrelated
+ * token labels appearing at different times in an execution. */
+export function buildGraphSpacing<T extends GraphPoint>(
+  frames: readonly T[][]
+): GraphSpacing {
+  const pairs = new Map<string, GraphPairSpacing>()
+  function labelWidth(point: T) {
+    return Math.max(
+      (point.annotation?.length ?? 0) * 7 + 6,
+      (point.tokenStyle ? (point.tokenLabel ?? point.label).length : 0) * 7 + 6
+    )
+  }
+  for (const points of frames)
+    for (let i = 0; i < points.length; i++)
+      for (let j = i + 1; j < points.length; j++) {
+        const first = points[i],
+          second = points[j]
+        const upper = first.y <= second.y ? first : second
+        const lower = first.y <= second.y ? second : first
+        const key = JSON.stringify([
+          first.id,
+          second.id,
+          first.x,
+          first.y,
+          second.x,
+          second.y,
+        ])
+        const pair = pairs.get(key) ?? {
+          dx: Math.abs(first.x - second.x),
+          dy: lower.y - upper.y,
+          variants: [],
+        }
+        const variant = {
+          firstWidth: labelWidth(first),
+          secondWidth: labelWidth(second),
+          verticalExtra:
+            (upper.annotation ? 20 : 0) + (lower.tokenStyle ? 20 : 0),
+        }
+        if (
+          !pair.variants.some(
+            (v) =>
+              v.firstWidth === variant.firstWidth &&
+              v.secondWidth === variant.secondWidth &&
+              v.verticalExtra === variant.verticalExtra
+          )
+        )
+          pair.variants.push(variant)
+        pairs.set(key, pair)
+      }
+  return [...pairs.values()]
+}
+
+/** Authored graph coordinates may compress only when physical nodes and
+ * contemporaneous labels remain separate. The optional verified-run spacing
+ * keeps the camera and authored node positions independent of active labels. */
+export function fitGraphPoints<T extends GraphPoint>(
+  points: T[],
+  viewport: SpatialSize,
+  diameter: number,
+  spacing: GraphSpacing = buildGraphSpacing([points])
+) {
   const footprint = { width: diameter + 10, height: diameter + 30 }
   const padY = 12
-  const padX = 24
+  const padX = 12
   const xs = points.map((point) => point.x)
   const ys = points.map((point) => point.y)
   const spanX = xs.length ? Math.max(...xs) - Math.min(...xs) : 0
@@ -99,24 +166,14 @@ export function fitGraphPoints<
   let safeY = spanY
     ? clamp((viewport.height - footprint.height - padY * 2) / spanY, 0.25, 3)
     : 1
-  function labelWidth(point: T) {
-    return Math.max(
-      diameter,
-      (point.annotation?.length ?? 0) * 7 + 12,
-      (point.tokenStyle ? (point.tokenLabel ?? point.label).length : 0) * 7 + 12
-    )
-  }
-  for (let i = 0; i < points.length; i++) {
-    for (let j = i + 1; j < points.length; j++) {
-      const first = points[i],
-        second = points[j]
-      const dx = Math.abs(first.x - second.x)
-      const upper = first.y <= second.y ? first : second
-      const lower = first.y <= second.y ? second : first
-      const dy = lower.y - upper.y
-      const gapX = (labelWidth(first) + labelWidth(second)) / 2 + 6
-      const gapY =
-        diameter + (upper.annotation ? 25 : 0) + (lower.tokenStyle ? 22 : 0) + 8
+  for (const { dx, dy, variants } of spacing)
+    for (const variant of variants) {
+      const gapX =
+        (Math.max(diameter, variant.firstWidth) +
+          Math.max(diameter, variant.secondWidth)) /
+          2 +
+        6
+      const gapY = diameter + variant.verticalExtra + 8
       if (dx * safeX >= gapX || dy * safeY >= gapY) continue
       const needX = dx ? gapX / dx : Infinity
       const needY = dy ? gapY / dy : Infinity
@@ -126,7 +183,6 @@ export function fitGraphPoints<
       if (needX / safeX <= needY / safeY) safeX = needX
       else safeY = needY
     }
-  }
   return fitSpatialPoints(points, viewport, footprint, {
     paddingX: padX,
     paddingY: padY,

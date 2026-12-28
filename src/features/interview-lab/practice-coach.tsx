@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react"
 import type { Checkpoint } from "./checkpoints"
 import "./studio-learning.css"
@@ -22,6 +22,7 @@ export function PracticeCoach({
   const [picks, setPicks] = useState<string[]>([])
   const [review, setReview] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const captured = useRef(false)
   const step = round[at]
@@ -34,6 +35,9 @@ export function PracticeCoach({
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [at, round])
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = 0
+  }, [at, round, answered])
   useEffect(() => {
     if (answered) next.current?.focus({ preventScroll: true })
   }, [answered])
@@ -98,94 +102,99 @@ export function PracticeCoach({
           <X size={16} /> <span>Exit</span>
         </button>
       </div>
-      {step ? (
-        <>
-          <h2 tabIndex={-1} ref={heading}>
-            {step.prompt}
-          </h2>
-          {!answered ? (
-            <div
-              className="lab-choices"
-              role="group"
-              aria-label="Choose a prediction"
-            >
-              {step.choices.map((choice, i) => (
+      <div className="studio-coach-body" ref={body}>
+        {step ? (
+          <>
+            <h2 tabIndex={-1} ref={heading}>
+              {step.prompt}
+            </h2>
+            {!answered ? (
+              <div
+                className="lab-choices"
+                role="group"
+                aria-label="Choose a prediction"
+              >
+                {step.choices.map((choice, i) => (
+                  <button
+                    key={choice}
+                    type="button"
+                    onClick={() => {
+                      if (picks.length !== at) return
+                      setPicks([...picks, choice])
+                      scrubTo(step.after)
+                    }}
+                  >
+                    <span className="lab-option-id">
+                      {String.fromCharCode(65 + i)}
+                    </span>
+                    {choice}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div
+                className="lab-feedback"
+                data-correct={picked === step.answer}
+              >
+                <div role="status">
+                  <div className="studio-feedback-label">
+                    {picked === step.answer ? (
+                      <Check size={15} aria-hidden="true" />
+                    ) : (
+                      <RotateCcw size={15} aria-hidden="true" />
+                    )}{" "}
+                    Actual decision
+                  </div>
+                  <strong>
+                    {picked === step.answer ? "Correct. " : "Not quite. "}{" "}
+                    {step.answer}
+                  </strong>
+                  <p>{step.explanation}</p>
+                </div>
                 <button
-                  key={choice}
+                  ref={next}
+                  className="lab-action"
+                  type="button"
+                  onClick={finishStep}
+                >
+                  {at + 1 === total ? "See results" : "Next prediction"}{" "}
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <h2 className="studio-score" tabIndex={-1} ref={heading}>
+              {correct} of {total} correct
+            </h2>
+            <p className="lab-summary">
+              {missed.length
+                ? "Try the decisions you missed while the trace is fresh."
+                : "You explained every decision in this run. Try another input to test the same pattern."}
+            </p>
+            <div className="lab-choices">
+              {missed.length > 0 && (
+                <button
                   type="button"
                   onClick={() => {
-                    if (picks.length !== at) return
-                    setPicks([...picks, choice])
-                    scrubTo(step.after)
+                    setReview(true)
+                    setRound(missed)
+                    setPicks([])
+                    setAt(0)
+                    scrubTo(missed[0].before)
                   }}
                 >
-                  <span className="lab-option-id">
-                    {String.fromCharCode(65 + i)}
-                  </span>
-                  {choice}
+                  <RotateCcw size={15} /> Review missed ({missed.length})
                 </button>
-              ))}
-            </div>
-          ) : (
-            <div className="lab-feedback" data-correct={picked === step.answer}>
-              <div role="status">
-                <div className="studio-feedback-label">
-                  {picked === step.answer ? (
-                    <Check size={15} aria-hidden="true" />
-                  ) : (
-                    <RotateCcw size={15} aria-hidden="true" />
-                  )}{" "}
-                  Actual decision
-                </div>
-                <strong>
-                  {picked === step.answer ? "Correct. " : "Not quite. "}{" "}
-                  {step.answer}
-                </strong>
-                <p>{step.explanation}</p>
-              </div>
-              <button
-                ref={next}
-                className="lab-action"
-                type="button"
-                onClick={finishStep}
-              >
-                {at + 1 === total ? "See results" : "Next prediction"}{" "}
-                <ArrowRight size={16} />
+              )}
+              <button type="button" className="lab-action" onClick={onClose}>
+                <Check size={16} /> Back to trace
               </button>
             </div>
-          )}
-        </>
-      ) : (
-        <>
-          <h2 className="studio-score" tabIndex={-1} ref={heading}>
-            {correct} of {total} correct
-          </h2>
-          <p className="lab-summary">
-            {missed.length
-              ? "Try the decisions you missed while the trace is fresh."
-              : "You explained every decision in this run. Try another input to test the same pattern."}
-          </p>
-          <div className="lab-choices">
-            {missed.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setReview(true)
-                  setRound(missed)
-                  setPicks([])
-                  setAt(0)
-                  scrubTo(missed[0].before)
-                }}
-              >
-                <RotateCcw size={15} /> Review missed ({missed.length})
-              </button>
-            )}
-            <button type="button" className="lab-action" onClick={onClose}>
-              <Check size={16} /> Back to trace
-            </button>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

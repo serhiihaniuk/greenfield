@@ -43,21 +43,23 @@ export function SequenceView({
   )
   return (
     <PrimitiveShell primitive={primitive} className="linear-primitive">
-      <div className="grid gap-3">
-        {!labeledEnds && (
-          <MechanismDirection
-            start={primitive.data.leadingLabel}
-            end={primitive.data.trailingLabel}
-          />
-        )}
+      <div className="linear-sequence-body">
+        <MechanismDirection
+          start={labeledEnds ? undefined : primitive.data.leadingLabel}
+          end={labeledEnds ? undefined : primitive.data.trailingLabel}
+        />
         <div className="mechanism-scroll">
           <div
             ref={rootRef}
             className="mechanism-track"
             data-track-kind="sequence"
+            data-ordered-output={
+              primitive.data.leadingLabel === "first" &&
+              primitive.data.trailingLabel === "latest"
+            }
             data-has-pointers={Boolean(primitive.pointers?.length)}
             data-has-annotations={Boolean(primitive.annotations?.length)}
-            style={trackStyle(primitive.data.items.length, primitive.pointers)}
+            style={trackStyle(primitive.data.items.length)}
           >
             <PointerLayer
               pointers={primitive.pointers ?? []}
@@ -88,9 +90,17 @@ export function SequenceView({
                       )}
                       data-highlight-tone={highlight?.tone ?? "default"}
                     >
-                      <span className="mechanism-value">{item.label}</span>
+                      <span
+                        className="mechanism-value"
+                        title={String(item.label)}
+                        tabIndex={String(item.label).length > 5 ? 0 : undefined}
+                      >
+                        {item.label}
+                      </span>
                       {item.detail ? (
-                        <span className="mechanism-detail">{item.detail}</span>
+                        <span className="mechanism-detail" title={item.detail}>
+                          {item.detail}
+                        </span>
                       ) : null}
                     </div>
                     <MechanismAnnotations

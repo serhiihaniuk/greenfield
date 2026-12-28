@@ -99,7 +99,7 @@ describe("studio learning surfaces", () => {
     expect(within(inspector).getByText(distinctReason)).toBeInTheDocument()
     expect(
       within(inspector).queryByRole("region", { name: "Invariant" })
-    ).not.toBeInTheDocument()
+    ).toHaveTextContent("Stated in the current step.")
   })
 
   it("does not display unverified execution state or a highlighted source line in learner mode", () => {

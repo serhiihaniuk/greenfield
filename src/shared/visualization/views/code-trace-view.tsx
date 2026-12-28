@@ -5,7 +5,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import { ArrowLeftRight, Braces, WrapText } from "lucide-react"
+import { ArrowLeftRight, WrapText } from "lucide-react"
 import { LayoutGroup, motion } from "motion/react"
 
 import type { CodeTracePrimitiveFrameState } from "@/entities/visualization/primitives"
@@ -55,8 +55,8 @@ export function CodeTraceView({
       }
     }
 
-    // The inspector changes height with each narration/viewport. Re-evaluate
-    // after layout and when the pane is resized, not only when the line ID changes.
+    // The inspector has stable geometry during playback. Re-evaluate after
+    // resize, syntax highlighting, or wrapping changes as well as line IDs.
     let raf = requestAnimationFrame(() => {
       revealActiveLine()
       raf = requestAnimationFrame(revealActiveLine)
@@ -79,7 +79,6 @@ export function CodeTraceView({
     <PrimitiveShell primitive={primitive}>
       {isInspector && (
         <div className="studio-code-toolbar">
-          <Braces size={15} aria-hidden="true" />
           <h3>Source</h3>
           <span className="studio-code-current">
             {primitive.data.activeLineId ?? "—"}
@@ -205,8 +204,8 @@ export function CodeTraceView({
           </div>
         </LayoutGroup>
       </div>
-      {isInspector && !wrapLines && (
-        <div className="studio-code-scroll-hint">
+      {isInspector && (
+        <div className="studio-code-scroll-hint" hidden={wrapLines}>
           <ArrowLeftRight size={12} aria-hidden="true" /> Scroll horizontally
           for full lines
         </div>

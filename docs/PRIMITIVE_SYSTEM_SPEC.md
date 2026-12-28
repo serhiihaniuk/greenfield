@@ -564,6 +564,17 @@ their own overflow; no desktop or phone horizontal page scrolling.
 On a phone use visual-first tabs for trace, code/state, and genuine
 secondary context. Stage-core companions stack after the primary world,
 and quick jumps scroll only the current scene to its actual subview.
+A primitive's physical slot is stable throughout a single verified run.
+Linear tracks reserve pointer, index, endpoint, annotation and legend
+lanes independently of transient content; variable-length queues/outputs
+use fixed-size cells and local horizontal scroll. An empty worklist has
+its explicit empty state in the same lane, never a smaller parent. Stack,
+memo and scalar values use bounded independent scroll regions rather than
+growing siblings. The spatial run envelope stores topology/label extents
+only, and the renderer draws exactly the nodes and edges of the active
+frame. Node coordinates and camera size do not depend on the presence of
+transient labels. Native pixels avoid scaling stationary faces.
+
 The spatial scrollport has a bounded viewport-dependent height: its
 previous drawing must not determine its next measured viewport after
 resizing. These are not frame-navigation actions.

@@ -1,11 +1,11 @@
 /* Greenfield Studio. Flat work surfaces surround a responsive, verified scene. */
 .lab-shell {
-  --studio-base: #f5f7f3;
-  --studio-panel: #edf2eb;
+  --studio-base: #f6f7f8;
+  --studio-panel: #f0f2f3;
   --studio-canvas: #fff;
-  --studio-line: #cfd9cf;
-  --studio-text: #1d2921;
-  --studio-muted: #53665b;
+  --studio-line: #d7dbde;
+  --studio-text: #24292d;
+  --studio-muted: #586168;
   --studio-accent: #356e35;
   --studio-accent-ink: #fff;
   --studio-wash: #e0ecdf;
@@ -16,7 +16,7 @@
   --lab-stroke: var(--studio-line);
   --lab-soft: var(--studio-muted);
   --nav-width: clamp(205px, 13vw, 270px);
-  --inspector-width: clamp(308px, 21vw, 448px);
+  --inspector-width: clamp(320px, 22vw, 470px);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -27,15 +27,15 @@
   background: var(--studio-base);
 }
 .dark .lab-shell {
-  --studio-base: #101513;
-  --studio-panel: #141a17;
-  --studio-canvas: #181f1b;
-  --studio-line: #28332d;
-  --studio-text: #e9eee7;
-  --studio-muted: #9daea1;
-  --studio-accent: #a9dd7b;
-  --studio-accent-ink: #1b2616;
-  --studio-wash: #283b28;
+  --studio-base: #17191c;
+  --studio-panel: #1b1e21;
+  --studio-canvas: #202326;
+  --studio-line: #34383c;
+  --studio-text: #e8ebee;
+  --studio-muted: #a5aeb6;
+  --studio-accent: #abd393;
+  --studio-accent-ink: #1b2719;
+  --studio-wash: #26352a;
 }
 .lab-shell button:focus-visible,
 .lab-shell input:focus-visible {
@@ -52,13 +52,12 @@
 
 /* Global workspace chrome */
 .lab-header {
-  min-height: 73px;
+  min-height: 72px;
   padding: 10px clamp(18px, 1.65vw, 32px);
   display: flex;
   align-items: center;
   gap: clamp(16px, 2.1vw, 36px);
   flex: none;
-  border-bottom: 1px solid var(--studio-line);
   background: var(--studio-base);
 }
 .studio-brand-group {
@@ -72,10 +71,10 @@
   align-items: center;
   gap: 10px;
   color: var(--studio-text);
-  font-size: clamp(21px, 1.56vw, 29px);
+  font-size: clamp(21px, 1.4vw, 26px);
   font-weight: 710;
   line-height: 1;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.055em;
 }
 .lab-brand img {
   flex: none;
@@ -93,7 +92,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 11px;
+  font-size: clamp(11px, 0.75vw, 13px);
   color: var(--studio-muted);
   line-height: 1.3;
 }
@@ -118,10 +117,8 @@
   white-space: nowrap;
 }
 .studio-difficulty {
-  font: 650 11px/1.2 var(--studio-mono);
+  font: 550 12px/1.2 var(--font-sans);
   color: var(--studio-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   flex: none;
 }
 .studio-difficulty[data-difficulty="easy"] {
@@ -164,7 +161,7 @@
   color: var(--studio-text);
 }
 .lab-nav {
-  border: 1px solid var(--studio-line);
+  color: var(--studio-muted);
 }
 .lab-action {
   color: var(--studio-accent-ink);
@@ -194,10 +191,9 @@
   display: flex;
   align-items: baseline;
   gap: 18px;
-  border-bottom: 1px solid var(--studio-line);
   flex: none;
-  background: var(--studio-panel);
-  font-size: 13px;
+  background: var(--studio-base);
+  font-size: clamp(13px, 0.84vw, 15px);
   line-height: 1.4;
   color: var(--studio-muted);
 }
@@ -212,11 +208,10 @@
   align-items: center;
   gap: 7px;
   flex: none;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--studio-accent);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--studio-muted);
 }
 .lab-index {
   font-size: 12px;
@@ -263,7 +258,6 @@
 .studio-reference {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--studio-line);
   background: var(--studio-panel);
 }
 .studio-reference > .studio-inspector {
@@ -289,14 +283,13 @@
   background: var(--studio-canvas);
 }
 .studio-case {
-  min-height: 56px;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 9px clamp(12px, 1.2vw, 24px);
-  background: var(--studio-panel);
-  border-bottom: 1px solid var(--studio-line);
+  background: var(--studio-canvas);
   flex: none;
 }
 .studio-case-controls {
@@ -311,25 +304,23 @@
   gap: 8px;
   min-width: 0;
   min-height: 36px;
-  border: 1px solid var(--studio-line);
   border-radius: 5px;
   padding: 6px 9px;
-  font-size: 13px;
+  font-size: clamp(13px, 0.86vw, 15px);
   color: var(--studio-text);
-  background: var(--studio-base);
+  background: transparent;
 }
 .studio-case-picker:hover:not(:disabled) {
-  border-color: var(--studio-accent);
+  background: var(--studio-panel);
+  color: var(--studio-accent);
 }
 .studio-case-picker svg {
   flex: none;
   color: var(--studio-muted);
 }
 .studio-case-label {
-  font: 600 10px var(--studio-mono);
-  text-transform: uppercase;
-  color: var(--studio-accent);
-  letter-spacing: 0.05em;
+  font: 500 12px var(--font-sans);
+  color: var(--studio-muted);
 }
 .studio-case-name {
   font-weight: 650;
@@ -348,7 +339,10 @@
   min-width: 0;
   max-width: 180px;
   min-height: 36px;
-  font-size: 12px;
+  font-size: 13px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--studio-muted);
 }
 .studio-approach-label {
@@ -370,8 +364,7 @@
   gap: 7px;
   flex: none;
   white-space: nowrap;
-  font: 600 11px var(--studio-mono);
-  letter-spacing: 0.02em;
+  font: 500 13px var(--font-sans);
   color: var(--studio-muted);
 }
 .studio-live-dot {
@@ -384,13 +377,14 @@
 }
 .studio-phase-name {
   color: var(--studio-accent);
-  text-transform: uppercase;
+  text-transform: capitalize;
+  width: 7ch;
 }
 .studio-line-id {
-  color: var(--studio-text);
-  padding: 4px 6px;
-  border: 1px solid var(--studio-line);
-  border-radius: 4px;
+  color: var(--studio-muted);
+  font-family: var(--studio-mono);
+  width: 5ch;
+  text-align: right;
 }
 
 .studio-stage-scroll {
@@ -399,6 +393,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  overflow-anchor: none;
 }
 .studio-stage-layout {
   width: 100%;
@@ -416,8 +411,24 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 0;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Fixed responsive dock capacities; only the current frame scrolls inside
+     them. Intrinsic queue/stack/annotation heights may never resize the world. */
+  --before-height: 0px;
+  --after-height: 0px;
+  grid-template-rows: var(--before-height) minmax(0, 1fr) var(--after-height);
   grid-template-areas: "before before" "world side" "after after";
+}
+.studio-primary-field[data-before="true"] {
+  --before-height: 190px;
+}
+.studio-primary-field[data-after="true"] {
+  --after-height: clamp(180px, 19svh, 190px);
+}
+.studio-primary-field[data-after-kind="sequence"][data-spatial="true"] {
+  --after-height: clamp(145px, 17svh, 162px);
+}
+.studio-primary-field[data-after-kind="sequence"][data-spatial="false"] {
+  --after-height: clamp(204px, 22svh, 222px);
 }
 .studio-primary-field[data-side="true"] {
   grid-template-columns: minmax(0, 1fr) clamp(160px, 24%, 240px);
@@ -432,6 +443,7 @@
   padding: clamp(16px, 2vw, 38px);
   overflow: auto;
   overscroll-behavior: contain;
+  overflow-anchor: none;
 }
 .studio-world > .studio-primitive-primary {
   min-height: 0;
@@ -464,7 +476,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
 }
 .studio-primitive-title {
   margin: 0 0 12px;
@@ -491,22 +503,25 @@
 }
 .studio-companion {
   min-width: 0;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
 }
 .studio-before {
   grid-area: before;
-  border-bottom: 1px solid var(--studio-line);
   padding: 10px clamp(12px, 1.6vw, 24px);
-  background: var(--studio-panel);
+  background: var(--studio-canvas);
 }
 .studio-after {
   grid-area: after;
-  border-top: 1px solid var(--studio-line);
-  padding: 13px clamp(12px, 1.7vw, 28px);
+  padding: 10px clamp(12px, 1.7vw, 28px);
   background: var(--studio-panel);
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  align-items: stretch;
 }
 .studio-side {
   grid-area: side;
@@ -514,18 +529,26 @@
   flex-direction: column;
   gap: 16px;
   padding: 18px 14px;
-  border-left: 1px solid var(--studio-line);
   background: var(--studio-panel);
 }
 .studio-companion > section,
 .studio-secondary > section {
   min-width: 0;
+  min-height: 0;
+  flex: none;
   padding: 0;
+}
+/* A secondary recursion stack never pushes the memo table downward. Each
+   aid has a fixed section of the rail and can scroll its own full contents. */
+.studio-secondary > section {
+  flex: 1 1 0%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 .studio-companion > section + section,
 .studio-secondary > section + section {
-  border-top: 1px solid var(--studio-line);
-  padding-top: 12px;
+  padding-top: 10px;
 }
 .studio-secondary {
   min-width: 0;
@@ -534,9 +557,10 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  border-left: 1px solid var(--studio-line);
+  gap: 20px;
   padding: 18px 14px;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
   background: var(--studio-panel);
 }
 .studio-scene-foot {
@@ -544,10 +568,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 32px;
+  height: 30px;
   flex: none;
-  padding: 6px clamp(12px, 1.4vw, 25px);
-  border-top: 1px solid var(--studio-line);
+  padding: 5px clamp(12px, 1.4vw, 25px);
   color: var(--studio-muted);
   font-size: 11px;
   background: var(--studio-panel);
@@ -556,8 +579,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--studio-accent);
-  font-weight: 600;
+  color: var(--studio-muted);
+  font-weight: 500;
 }
 .studio-scene-empty {
   margin: auto;
@@ -715,7 +738,9 @@
 }
 .studio-speed {
   height: 38px;
-  border: 1px solid var(--studio-line);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   font-variant-numeric: tabular-nums;
   min-width: 75px;
 }
@@ -739,14 +764,10 @@
 .studio-transport-step {
   min-width: 88px;
   padding: 8px 12px;
-  background: var(--studio-panel);
-  border: 1px solid var(--studio-line);
   color: var(--studio-text);
 }
 .studio-transport-next {
-  background: var(--studio-wash);
   color: var(--studio-accent);
-  border-color: color-mix(in srgb, var(--studio-accent) 50%, transparent);
 }
 .studio-transport-icon {
   width: 40px;
@@ -758,7 +779,13 @@
   background: var(--studio-accent);
 }
 .lab-transport button:not(:disabled):hover {
-  filter: brightness(1.1);
+  background: var(--studio-wash);
+  color: var(--studio-accent);
+}
+.lab-transport button.studio-play:not(:disabled):hover {
+  background: var(--studio-accent);
+  color: var(--studio-accent-ink);
+  filter: brightness(1.08);
 }
 .studio-transport-icon:not(:disabled):hover {
   background: var(--studio-wash);
@@ -938,11 +965,11 @@
     padding-bottom: 7px;
   }
   .studio-scene-foot {
-    min-height: 26px;
+    height: 26px;
     padding-block: 4px;
   }
   .studio-case {
-    min-height: 48px;
+    height: 48px;
     padding-block: 5px;
   }
   .studio-world {
@@ -1071,7 +1098,7 @@
     border: 0;
   }
   .studio-case {
-    min-height: 46px;
+    height: 46px;
     padding: 5px 10px;
     gap: 6px;
   }
@@ -1126,13 +1153,37 @@
     overflow: visible;
   }
   .studio-primary-field[data-spatial="true"] .studio-world > section,
-  .studio-primary-field[data-spatial="true"] .studio-world > section > [data-primitive-body] {
+  .studio-primary-field[data-spatial="true"]
+    .studio-world
+    > section
+    > [data-primitive-body] {
     flex: none;
     height: auto;
     min-height: 0;
   }
   .studio-primary-field[data-spatial="false"] .studio-world {
-    min-height: 230px;
+    /* Phone linear worlds can scroll locally but never grow with a label. */
+    flex: none;
+    height: clamp(280px, 40svh, 360px);
+    min-height: 0;
+    overflow: auto;
+  }
+  .studio-primary-field[data-spatial="false"]
+    .studio-world:has(.boundary-primitive) {
+    height: clamp(470px, 56svh, 510px);
+  }
+  .studio-primary-field[data-spatial="false"]
+    .studio-world
+    > .boundary-primitive
+    > [data-primitive-body] {
+    justify-content: flex-start;
+  }
+  .studio-primary-field[data-after-kind="queue"] {
+    --after-height: 220px;
+  }
+  .studio-primary-field[data-spatial="false"]
+    .studio-world[data-inline-state="true"] {
+    height: clamp(368px, 49svh, 455px);
   }
   .studio-before {
     order: 0;
@@ -1141,18 +1192,22 @@
      Its same-frame values remain one explicit jump below the world. */
   .studio-primary-field[data-spatial="true"] .studio-before {
     order: 2;
-    border-top: 1px solid var(--studio-line);
-    border-bottom: 0;
+    border: 0;
   }
   .studio-side {
     order: 3;
-    border-top: 1px solid var(--studio-line);
-    border-left: 0;
-    max-height: none;
+    border: 0;
+    height: clamp(180px, 26svh, 230px);
+    flex: none;
   }
   .studio-after {
     order: 4;
-    max-height: none;
+    height: var(--after-height);
+    flex: none;
+  }
+  .studio-primary-field[data-before="true"] .studio-before {
+    height: var(--before-height);
+    flex: none;
   }
   .studio-companion,
   .studio-secondary {
@@ -1161,6 +1216,10 @@
   .studio-secondary {
     border: 0;
     min-height: 0;
+  }
+  .studio-secondary > section {
+    flex: none;
+    height: clamp(220px, 38svh, 360px);
   }
   .lab-shell:not([data-mobile-view="context"]) .studio-secondary {
     display: none;
@@ -1187,12 +1246,12 @@
     flex: none;
     color: var(--studio-text);
     background: var(--studio-panel);
-    border-top: 1px solid var(--studio-line);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.4;
-    max-height: 72px;
+    height: 64px;
     overflow: auto;
     padding: 7px 11px;
+    overflow-anchor: none;
   }
   .lab-mobile-caption > span {
     color: var(--studio-accent);
@@ -1248,6 +1307,14 @@
     font-size: 10px;
     padding: 2px;
   }
+  .lab-pin[data-valid-pin="true"] {
+    width: 78px;
+    flex: none;
+  }
+  .lab-mobile-caption:focus-visible {
+    outline: 1px solid var(--studio-accent);
+    outline-offset: -2px;
+  }
   .lab-transport {
     gap: 4px;
   }
@@ -1288,9 +1355,12 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 15px 0 0;
-  border-top: 1px solid var(--studio-line);
-  flex: none;
+  padding: 12px 0 0;
+  flex: 0 0 clamp(146px, 18svh, 192px);
+  min-height: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
 }
 .studio-state-bench > section {
   width: 100%;
@@ -1314,30 +1384,31 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  flex-wrap: wrap;
+  flex: 0 0 38px;
+  height: 38px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
   color: var(--studio-muted);
   font-size: 12px;
 }
 .studio-delta-heading {
-  font: 600 10px var(--studio-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--studio-accent);
+  font: 500 12px var(--font-sans);
+  color: var(--studio-muted);
+  flex: none;
 }
 .studio-delta-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 14px;
+  flex: none;
 }
 .studio-delta-item {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 33px;
-  padding: 5px 9px;
-  border: 1px solid var(--studio-line);
-  border-radius: 4px;
-  background: var(--studio-panel);
+  min-height: 30px;
+  padding: 3px 4px;
   font: 500 13px var(--studio-mono);
 }
 .studio-delta-item b {
@@ -1399,8 +1470,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 34px;
-    border-top: 1px solid var(--studio-line);
+    height: 38px;
     background: var(--studio-panel);
     padding: 3px 8px;
     overflow-x: auto;
@@ -1414,7 +1484,7 @@
     display: flex;
     align-items: center;
     color: var(--studio-text);
-    border: 1px solid var(--studio-line);
+    border: 0;
     border-radius: 4px;
     min-height: 32px;
     padding: 4px 10px;
@@ -1429,4 +1499,90 @@
   .studio-stage-scroll {
     scrollbar-color: var(--studio-muted) transparent;
   }
+}
+
+/* Interface chrome stays quiet. Real algorithm cells and state-specific
+   colored strokes remain semantic, while controls get clear hover/focus. */
+.studio-tool-button kbd {
+  border: 0;
+  background: transparent;
+  color: var(--studio-muted);
+}
+.studio-scene-phase .studio-phase-divider {
+  display: none;
+}
+.studio-case-separator {
+  height: 18px;
+  opacity: 0.7;
+}
+.studio-primary-field[data-spatial="false"] .studio-world {
+  justify-content: flex-start;
+}
+.studio-state-bench > section {
+  flex: none;
+}
+@media (min-width: 801px) {
+  .lab-header-actions .lab-nav,
+  .lab-header-actions .studio-header-icon,
+  .studio-tool-button {
+    font-size: clamp(13px, 0.8vw, 15px);
+  }
+  .studio-primary-field > .studio-companion {
+    align-content: start;
+  }
+  .studio-secondary:has(> section + section) > section:first-child {
+    flex: 0 0 min(41%, 270px);
+  }
+}
+@media (max-width: 800px) {
+  .studio-state-bench {
+    flex-basis: 172px;
+  }
+  .studio-state-bench .telemetry-state {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+    gap: 4px 8px;
+  }
+  .studio-state-bench .telemetry-state-row {
+    padding-inline: 5px;
+  }
+  .studio-primary-field[data-spatial="false"]
+    .studio-world
+    > .studio-primitive-primary {
+    min-height: 0;
+  }
+  .studio-mobile-jumps {
+    justify-content: flex-start !important;
+  }
+  .lab-kicker {
+    font-size: 11px !important;
+  }
+  .lab-brief {
+    background: var(--studio-base);
+  }
+  .lab-mobile-nav button[aria-pressed="true"] {
+    background: transparent;
+  }
+}
+
+/* A keyboard-focused slider emphasizes the thumb rather than boxing the
+   entire workspace-width track. The focus remains visible and high contrast. */
+.lab-shell .studio-timeline input:focus-visible {
+  outline: none;
+}
+.studio-timeline input:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--studio-accent),
+    0 0 0 5px var(--studio-wash);
+}
+.studio-timeline input:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--studio-accent),
+    0 0 0 5px var(--studio-wash);
+}
+.studio-state-bench:focus-visible,
+.studio-frame-delta:focus-visible,
+.studio-companion:focus-visible,
+.studio-stage-scroll:focus-visible {
+  outline: 1px solid var(--studio-accent);
+  outline-offset: -2px;
 }

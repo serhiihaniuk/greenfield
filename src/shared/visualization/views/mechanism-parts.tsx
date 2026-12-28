@@ -21,10 +21,11 @@ export function MechanismAnnotations({
       {annotations.map((annotation) => (
         <span
           className={cn(
-            "rounded-sm border px-1 py-0.5",
+            "mechanism-annotation-text",
             annotationToneClasses[annotation.tone ?? "default"]
           )}
           key={annotation.id}
+          title={annotation.text}
         >
           {annotation.text}
         </span>
@@ -40,9 +41,8 @@ export function MechanismDirection({
   start?: string
   end?: string
 }) {
-  if (!start && !end) return null
   return (
-    <div className="mechanism-direction">
+    <div className="mechanism-direction" aria-hidden={!start && !end}>
       <span>{start}</span>
       <i aria-hidden="true" />
       <span>{end}</span>
@@ -72,7 +72,6 @@ export function MechanismLegend({
   const tones = Array.from(
     new Set(highlights.map((highlight) => highlight.tone))
   ).filter((tone) => tone !== "default")
-  if (!tones.length) return null
   return (
     <div className="mechanism-legend" aria-label="Cell states">
       {tones.map((tone) => (

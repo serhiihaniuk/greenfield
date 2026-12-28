@@ -4,6 +4,8 @@ import {
   useMemo,
   useState,
   useCallback,
+  useLayoutEffect,
+  useRef,
   type CSSProperties,
 } from "react"
 import { useNavigate } from "react-router"
@@ -298,6 +300,10 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   const catalogEntries = useMemo(() => listCatalogEntries(), [])
   const navigate = useNavigate()
   const activeFrame = frames[currentFrameIndex]
+  const mobileCaptionRef = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (mobileCaptionRef.current) mobileCaptionRef.current.scrollTop = 0
+  }, [activeFrame?.id])
   const previousVisibleFrame =
     currentFrameIndex > 0 ? frames[currentFrameIndex - 1] : undefined
   const nextVisibleFrame =
@@ -590,7 +596,9 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
             : openPresetStudio()
         }
       >
-        <span className="studio-case-label">{inputSource === "custom" ? "custom" : "Case"}</span>
+        <span className="studio-case-label">
+          {inputSource === "custom" ? "custom" : "Case"}
+        </span>
         <span className="studio-case-name">
           {inputSource === "custom"
             ? "Your input"
@@ -704,6 +712,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
 
         <StudioStage
           runIdentity={(lesson?.id ?? "none") + pinIdentity}
+          runFrames={frames}
           frame={activeFrame}
           previousFrame={previousVisibleFrame}
           primary={primaryPrimitives}
@@ -831,7 +840,12 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
       </div>
 
       {!practicing && activeFrame && !learnerModeBlocked && (
-        <p className="lab-mobile-caption">
+        <p
+          className="lab-mobile-caption"
+          ref={mobileCaptionRef}
+          tabIndex={0}
+          aria-label="Current step narration"
+        >
           <span>{activeFrame.codeLine}</span>
           {activeFrame.narration.summary}
         </p>

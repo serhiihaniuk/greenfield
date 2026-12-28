@@ -44,7 +44,7 @@ export function FramePin({ lesson, run, eventIds, index, onJump }: Props) {
     }
   }
   return (
-    <div className="lab-pin">
+    <div className="lab-pin" data-valid-pin={Boolean(valid)}>
       <button
         className="lab-icon-button"
         type="button"

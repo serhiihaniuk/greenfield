@@ -859,6 +859,16 @@ Each primitive declares `PrimitiveViewportSpec` in its lesson `project.ts`:
 
 The `splitPrimitives()` function in `lesson-player.tsx` reads `role` and `kind` to route primitives to regions. The Studio stage planner composes those primitives within one scene using a dominant world and compact mechanism-related side/before/after docks. Recursive execution aids keep their independent rail. Layout choices do not rewrite authored roles or data.
 
+A verified run fixes its presentation capacity at one viewport. The
+Studio stage reserves role-based companion docks and independent
+scrollports; the frame cannot resize its surrounding shell. Spatial
+renderers may consume a geometry-only run envelope built once from the
+verified frames (native topology and contemporaneous label extent). This
+is not another simulator: only the current frame contributes visible
+nodes, edges, statuses, markers and values. The envelope never exposes
+future algorithm evidence. Learner-chosen viewport, mode and input
+changes may recompute capacity. Playback/autoplay/scrubbing may not.
+
 Lesson authors should not hand-duplicate view roles across lesson metadata and projector code.
 Each approach should define one shared view-spec list that contains:
 

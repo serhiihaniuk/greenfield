@@ -39,7 +39,7 @@ export function ArrayView({
             data-track-kind="array"
             data-has-pointers={Boolean(primitive.pointers?.length)}
             data-has-annotations={Boolean(primitive.annotations?.length)}
-            style={trackStyle(primitive.data.cells.length, primitive.pointers)}
+            style={trackStyle(primitive.data.cells.length)}
           >
             <PointerLayer
               pointers={primitive.pointers ?? []}
@@ -74,7 +74,13 @@ export function ArrayView({
                     )}
                     data-highlight-tone={highlight?.tone ?? "default"}
                   >
-                    <span className="mechanism-value">{cell.value}</span>
+                    <span
+                      className="mechanism-value"
+                      title={String(cell.value)}
+                      tabIndex={String(cell.value).length > 5 ? 0 : undefined}
+                    >
+                      {cell.value}
+                    </span>
                   </motion.div>
 
                   <div className="mechanism-index">{cell.index}</div>

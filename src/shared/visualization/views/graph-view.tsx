@@ -10,6 +10,7 @@ import {
   useSpatialFocus,
   useSpatialScene,
 } from "@/shared/visualization/use-spatial-scene"
+import { useSpatialRunEnvelope } from "@/shared/visualization/layouts/spatial-run-envelope"
 import "../spatial-studio.css"
 
 const names = {
@@ -27,6 +28,7 @@ export function GraphView({
   primitive: GraphPrimitiveFrameState
 }) {
   const { ref, size } = useSpatialScene()
+  const envelope = useSpatialRunEnvelope(primitive.id)
   const ys = primitive.data.nodes.map((node) => node.y)
   const verticalSpan = ys.length ? Math.max(...ys) - Math.min(...ys) : 0
   const diameter = Math.max(
@@ -37,7 +39,12 @@ export function GraphView({
     )
   )
   const footprint = { width: diameter + 10, height: diameter + 30 }
-  const diagram = fitGraphPoints(primitive.data.nodes, size, diameter)
+  const diagram = fitGraphPoints(
+    primitive.data.nodes,
+    size,
+    diameter,
+    envelope?.kind === "graph" ? envelope.spacing : undefined
+  )
   const statuses = [...new Set(primitive.data.nodes.map((node) => node.status))]
   useSpatialFocus(
     ref,
@@ -73,8 +80,8 @@ export function GraphView({
               data-spatial-node={node.id}
               data-spatial-status={node.status}
               style={{
-                left: node.x,
-                top: node.y,
+                left: node.x - diameter / 2,
+                top: node.y - diameter / 2,
                 width: diameter,
                 height: diameter,
                 fontSize: Math.round(diameter * 0.35),
@@ -86,6 +93,7 @@ export function GraphView({
                   <ExecutionTokenMark
                     label={node.tokenLabel ?? node.label}
                     style={node.tokenStyle}
+                    variant="text"
                   />
                 </span>
               ) : null}
@@ -97,7 +105,11 @@ export function GraphView({
           ))}
         </div>
       </div>
-      <div className="studio-spatial-legend" aria-label="Graph states">
+      <div
+        className="studio-spatial-legend"
+        aria-label="Graph states"
+        tabIndex={0}
+      >
         {statuses.map((status) => (
           <span className="studio-legend-item" key={status}>
             <span

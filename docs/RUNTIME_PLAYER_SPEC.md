@@ -123,6 +123,35 @@ Standalone array scalar deltas compare previous and current projected
 values by primitive and field identity only, not by running algorithm
 logic in the renderer.
 
+### Stable playback geometry
+
+For one verified run at a fixed viewport and workspace mode, stepping,
+scrubbing, autoplay, and prediction reveals must preserve the physical
+stage, spatial camera, companion dock, inspector sections, code pane, and
+transport geometry. Changing a queue from many entries to one or zero,
+a narration clause/annotation appearing, a longer scalar, or a call
+return must not resize an adjacent pane. Fixed responsive slots own their
+scrolling; long content remains keyboard/touch accessible. The current
+explanation has a local scroll affordance, and adjacent-step details are
+an intentional overlay rather than a layout expansion. Phone captions
+and the practice strip reserve their space for the entire interaction.
+
+The verified run may establish **geometry-only capacity** once (spatial
+topology and maximum contemporaneous label extents). Do not use it as an
+alternate projection: only current-frame nodes, edges, values, evidence,
+status and markers may be rendered, including in prediction mode. Dense
+worlds pan locally to reveal the active semantic object, which does not
+move any surrounding section. Viewport resize, selecting a new input,
+user-controlled focus/collapse, and opening another workspace mode are
+intentional layout transitions, not incidental playback motion.
+
+The browser regression contract checks complete preset and custom traces
+across desktop and phone sizes with a 1.5 CSS-pixel maximum anchored-region
+drift; spatial tests also check world-local node positions and drawing
+bounds. Paused frames must have no continuing camera or node animation,
+retained duplicate faces, or layout oscillation. The tests sample regular
+motion, reduced motion, actual autoplay, and settled paused frames.
+
 ## Motion Synchronization Rules
 
 Runtime motion must still obey frame determinism.

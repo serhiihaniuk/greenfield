@@ -8,7 +8,10 @@ import { cn } from "@/shared/lib/utils"
 import { useMotionContract } from "@/shared/motion/contract"
 import { PrimitiveShell } from "@/shared/visualization/primitive-shell"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
-import { useSpatialScene } from "@/shared/visualization/use-spatial-scene"
+import {
+  useSpatialFocus,
+  useSpatialScene,
+} from "@/shared/visualization/use-spatial-scene"
 import "../spatial-studio.css"
 
 const CELL_GAP = 10
@@ -326,6 +329,29 @@ export function GridView({
     Math.max(primitive.data.rows - 1, 0) * CELL_GAP +
     (showCols ? COORDINATE_GUTTER : 0)
 
+  // The coordinate board has a fixed scrollable capacity. When a dense
+  // custom board requires local scrolling, reveal the committed current
+  // cell without moving the shell or resizing the board.
+  const focusCell = primitive.data.cells.find(
+    (cell) => cell.tokenId === "current"
+  )
+  const focus = focusCell
+    ? getCellCenter(focusCell.row, focusCell.col, showRows, showCols, cellSize)
+    : undefined
+  useSpatialFocus(
+    ref,
+    focusCell && focus
+      ? {
+          id: focusCell.id,
+          x: focus.x + (Math.max(size.width, boardWidth + 24) - boardWidth) / 2,
+          y:
+            focus.y +
+            (Math.max(size.height, boardHeight + 24) - boardHeight) / 2,
+        }
+      : undefined,
+    { width: cellSize, height: cellSize }
+  )
+
   const cellMap = new Map(
     primitive.data.cells.map((cell) => [
       cell.id,
@@ -337,7 +363,11 @@ export function GridView({
     <PrimitiveShell primitive={primitive} className="studio-spatial-shell">
       <div className="studio-grid-body">
         {primitive.data.legend.length > 0 ? (
-          <div className="studio-spatial-legend">
+          <div
+            className="studio-spatial-legend"
+            aria-label="Grid states"
+            tabIndex={0}
+          >
             {primitive.data.legend.map((item) => (
               <div
                 key={`${item.state}-${item.label}`}
@@ -499,6 +529,7 @@ export function GridView({
                               cell.tokenLabel ?? String(cell.value ?? cell.id)
                             }
                             style={cell.tokenStyle}
+                            variant="text"
                           />
                         </motion.span>
                       ) : null}

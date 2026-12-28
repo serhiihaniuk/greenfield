@@ -71,7 +71,7 @@ export function QueueView({
 
   return (
     <PrimitiveShell primitive={primitive} className="linear-primitive">
-      <div className="grid gap-1.5">
+      <div className="linear-queue-body">
         <div className="mechanism-scroll">
           <LayoutGroup id={`${primitive.id}-queue`}>
             <div
@@ -85,7 +85,7 @@ export function QueueView({
               data-has-annotations={primitive.data.items.some((item) =>
                 Boolean(item.annotation)
               )}
-              style={trackStyle(primitive.data.items.length, pointers)}
+              style={trackStyle(primitive.data.items.length)}
             >
               <PointerLayer
                 pointers={pointers}
@@ -154,9 +154,20 @@ export function QueueView({
                         )}
                         data-highlight-tone={highlight?.tone ?? "default"}
                       >
-                        <span className="mechanism-value">{item.label}</span>
+                        <span
+                          className="mechanism-value"
+                          title={String(item.label)}
+                          tabIndex={
+                            String(item.label).length > 5 ? 0 : undefined
+                          }
+                        >
+                          {item.label}
+                        </span>
                         {item.detail ? (
-                          <span className="mechanism-detail">
+                          <span
+                            className="mechanism-detail"
+                            title={item.detail}
+                          >
                             {item.detail}
                           </span>
                         ) : null}
@@ -183,9 +194,11 @@ export function QueueView({
                           </span>
                         )}
                       </div>
-                      {item.annotation && !endpointAnnotation ? (
-                        <div className="mechanism-index">{item.annotation}</div>
-                      ) : null}
+                      <div className="mechanism-queue-annotation">
+                        {item.annotation && !endpointAnnotation
+                          ? item.annotation
+                          : null}
+                      </div>
                     </motion.div>
                   )
                 })

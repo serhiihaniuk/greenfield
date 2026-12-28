@@ -568,6 +568,25 @@ They should have:
 
 ## Composition With Main Lesson Surface
 
+### Visual restraint and stable frame geometry
+
+Use typography, spacing and subtle surface differences to establish the
+workspace hierarchy. Borders and colored outlines belong to actual
+algorithm objects, focus states and necessary structural separation, not
+nested HUD panels, every label, or decorative badges. Normal-size
+sentence-case headings and restrained semantic color are preferable to
+uppercase micro-labels. Long values, state rows and worklist evidence
+remain locally scrollable with an accessible focus/overflow affordance.
+
+Allocate responsive before/after/side slots using their presentation role,
+not the latest member count or annotation. Keep a fixed camera and
+primary shell at a fixed viewport. Legend, queue endpoints, pointer and
+annotation lanes, current-step content, code pane, and phone narration
+reserve space even when a particular frame contains no value. Meaningful
+changes still appear immediately inside those slots, including verified
+pointer travel, queue membership and edge highlights. A dense-world pan
+reveals the current node without resizing the rest of the interface.
+
 ### Studio stage structure
 
 The desktop workspace is a flat instrument with three columns: compact

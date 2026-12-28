@@ -130,6 +130,18 @@ for the new composition contract. Earlier Phase 9 bullets below are
 historical implementation milestones, not the current layout.
 
 
+**Stable Studio playback.** Follow-up visual QA exposed intrinsic-height
+reflow: queue/output changes resized spatial cameras, and narration length
+moved code and state sections. The Studio now owns responsive, frame-stable
+companion docks, fixed inspector sections and local scrollports. Spatial
+geometry has a verified-run capacity envelope without future data display;
+stationary node faces use native pixel positions without transforms. The
+chrome is simplified to quieter neutral surfaces, clear text hierarchy,
+and semantic rather than decorative outlines. Browser geometry regressions
+cover all ten lessons, every authored preset, and custom inputs on desktop
+and phone through complete traces, with additional autoplay and paused
+movement checks. This is separate from semantic verification and goldens.
+
 Completed so far:
 
 - greenfield workspace created

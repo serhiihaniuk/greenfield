@@ -30,14 +30,14 @@ export function BoundaryTrackView({
     >
       {track.context && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <span className="mr-1 text-xs font-medium text-muted-foreground">
             {track.context.label}
           </span>
           {track.context.items.length ? (
             track.context.items.map((item, index) => (
               <span
                 key={index}
-                className="boundary-dictionary-word rounded-sm border border-border px-3 py-1.5 font-mono text-sm text-foreground"
+                className="boundary-dictionary-word font-mono text-sm text-foreground"
               >
                 {item}
               </span>
@@ -53,7 +53,7 @@ export function BoundaryTrackView({
       >
         <div
           ref={rootRef}
-          className="relative grid items-center gap-y-1 px-2 pt-9 pb-2 sm:pt-10"
+          className="boundary-grid relative grid items-center gap-y-1 px-2 pt-9 pb-2 sm:pt-10"
           style={{
             gridTemplateColumns: `repeat(${columns}, minmax(28px, 1fr))`,
             minWidth: columns * 28 + 16,
@@ -141,7 +141,7 @@ export function BoundaryTrackView({
                 marginInline: `${50 / (2 * (interval.end - interval.start) + 1)}%`,
               }}
               className={cn(
-                "boundary-interval mt-8 min-w-0 rounded-b-sm border-x border-b px-0.5 pb-1 text-center font-mono text-[11px] font-bold sm:pb-1 sm:text-sm",
+                "boundary-interval min-w-0 px-0.5 text-center font-mono text-[11px] font-bold sm:text-sm",
                 highlightToneClasses[interval.tone]
               )}
             >
@@ -149,7 +149,7 @@ export function BoundaryTrackView({
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap justify-between gap-2 border-t border-border/40 pt-2 text-[10px] text-muted-foreground sm:text-xs">
+        <div className="boundary-state-legend flex flex-wrap justify-between gap-2 pt-1 text-[10px] text-muted-foreground sm:text-xs">
           <span>Boundary state</span>
           <div className="flex flex-wrap gap-2">
             {Object.entries(boundaryStyles).map(([name, style]) => (
@@ -157,7 +157,7 @@ export function BoundaryTrackView({
                 key={name}
                 data-highlight-tone={style.tone}
                 className={cn(
-                  "boundary-legend rounded-sm border px-1.5 py-0.5",
+                  "boundary-legend px-1.5 py-0.5",
                   highlightToneClasses[style.tone]
                 )}
               >
@@ -167,36 +167,28 @@ export function BoundaryTrackView({
           </div>
         </div>
       </div>
-      {(track.evidence.length > 0 || primitive.data.trailingLabel) && (
-        <div className="grid gap-2">
-          {primitive.data.trailingLabel && (
-            <div className="font-mono text-sm font-medium text-foreground sm:text-base">
-              {primitive.data.trailingLabel}
+      <div className="boundary-observation">
+        <div className="boundary-evidence-grid">
+          {track.evidence.map((item) => (
+            <div
+              key={item.label}
+              data-highlight-tone={item.tone}
+              className={cn(
+                "boundary-evidence min-w-0",
+                highlightToneClasses[item.tone]
+              )}
+            >
+              <p className="boundary-evidence-label">{item.label}</p>
+              <p className="boundary-evidence-value font-mono text-sm font-semibold sm:text-lg">
+                {item.value}
+              </p>
             </div>
-          )}
-          {track.evidence.length > 0 && (
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-              {track.evidence.map((item) => (
-                <div
-                  key={item.label}
-                  data-highlight-tone={item.tone}
-                  className={cn(
-                    "boundary-evidence min-w-0 border p-2 sm:p-3",
-                    highlightToneClasses[item.tone]
-                  )}
-                >
-                  <p className="text-[9px] tracking-wide uppercase opacity-75 sm:text-xs">
-                    {item.label}
-                  </p>
-                  <p className="font-mono text-sm font-semibold break-words sm:text-lg">
-                    {item.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
-      )}
+        <div className="boundary-witness font-mono text-sm font-medium text-foreground sm:text-base">
+          {primitive.data.trailingLabel}
+        </div>
+      </div>
     </div>
   )
 }

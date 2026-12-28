@@ -1,11 +1,4 @@
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Circle,
-  CheckCircle2,
-  RotateCcw,
-  Map,
-} from "lucide-react"
+import { ArrowUpRight, CheckCircle2, RotateCcw, Map } from "lucide-react"
 import type { CatalogEntry } from "@/domains/lessons/catalog"
 import { buildStudySequences } from "./field-notes"
 import type { StudyProgress } from "./progress"
@@ -74,8 +67,10 @@ export function CurriculumRail({
       <div className="studio-rail-progress">
         <div className="studio-rail-progress-label">
           <span>
-            <strong>{practiced.length}</strong>
-            <span> / {lessons.length}</span>
+            <strong>
+              {practiced.length} of {lessons.length}
+            </strong>{" "}
+            lessons
           </span>
           <span>practiced</span>
         </div>
@@ -98,16 +93,13 @@ export function CurriculumRail({
         </span>
       </div>
       <div className="studio-rail-tracks">
-        {groups.map((group, i) => (
+        {groups.map((group) => (
           <section
             className="studio-rail-track"
             key={group.id}
             aria-labelledby={`studio-track-${group.id}`}
           >
             <h2 id={`studio-track-${group.id}`}>
-              <span className="studio-track-number">
-                {String(i + 1).padStart(2, "0")}
-              </span>
               {compactGroupTitles[group.id] ?? group.title}
             </h2>
             <ol>
@@ -120,7 +112,7 @@ export function CurriculumRail({
                   ? RotateCcw
                   : record?.completedRuns
                     ? CheckCircle2
-                    : Circle
+                    : undefined
                 return (
                   <li key={entry.id}>
                     <button
@@ -131,25 +123,24 @@ export function CurriculumRail({
                       className="studio-rail-lesson"
                       onClick={() => onSelect(entry.slug)}
                     >
-                      <Icon
-                        className={`studio-rail-status ${review ? "needs-review" : record?.completedRuns ? "practiced" : ""}`}
-                        size={13}
-                        aria-hidden="true"
-                      />
+                      {Icon ? (
+                        <Icon
+                          className={`studio-rail-status ${review ? "needs-review" : "practiced"}`}
+                          size={14}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span
+                          className="studio-rail-empty-status"
+                          aria-hidden="true"
+                        />
+                      )}
                       <span>{compactTitles[entry.id] ?? entry.title}</span>
                       {record?.completedRuns ? (
                         <span className="studio-rail-score">
                           {record.lastScore.correct}/{record.lastScore.total}
                         </span>
-                      ) : (
-                        active && (
-                          <ArrowDownRight
-                            className="studio-rail-active-arrow"
-                            size={13}
-                            aria-hidden="true"
-                          />
-                        )
-                      )}
+                      ) : null}
                     </button>
                   </li>
                 )

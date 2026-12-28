@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  buildGraphSpacing,
   fitGraphPoints,
   fitSpatialPoints,
   spatialNodeSize,
@@ -114,7 +115,37 @@ describe("graph compression", () => {
     )
     expect(fitted.height).toBeGreaterThan(130)
     expect(fitted.points[1].y - fitted.points[0].y).toBeGreaterThanOrEqual(
-      52 + 25 + 22 + 8 - 0.01
+      52 + 20 + 20 + 8 - 0.01
     )
   })
+})
+
+it("uses a verified run's contemporaneous label envelope independent of which node is active", () => {
+  const base = [
+    { id: "A", label: "A", x: 120, y: 96 },
+    { id: "B", label: "B", x: 44, y: 212 },
+    { id: "C", label: "C", x: 190, y: 214 },
+    { id: "D", label: "D", x: 298, y: 108 },
+    { id: "E", label: "E", x: 292, y: 264 },
+    { id: "F", label: "F", x: 414, y: 190 },
+  ]
+  const labeled = base.map((node) =>
+    node.id === "D"
+      ? { ...node, annotation: "mark visited" }
+      : node.id === "E"
+        ? { ...node, tokenStyle: "accent-1", tokenLabel: "current" }
+        : node
+  )
+  const spacing = buildGraphSpacing([base, labeled])
+  const camera = { width: 360, height: 282 }
+  const before = fitGraphPoints(base, camera, 52, spacing)
+  const after = fitGraphPoints(labeled, camera, 52, spacing)
+  const geometry = (result: typeof before) => ({
+    width: result.width,
+    height: result.height,
+    points: result.points.map(({ id, x, y }) => ({ id, x, y })),
+  })
+  expect(geometry(after)).toEqual(geometry(before))
+  expect(JSON.stringify(spacing)).not.toContain("mark visited")
+  expect(JSON.stringify(spacing)).not.toContain("current")
 })

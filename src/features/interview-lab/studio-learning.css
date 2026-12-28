@@ -1,18 +1,10 @@
 /* Studio learning chrome: a flat, compact instrument surrounding the
    verified visualization. All scores and source rows are real run data. */
 :is(.studio-curriculum, .studio-inspector, .studio-coach, .study-map) {
-  --studio-base: #f5f7f3;
-  --studio-panel: #edf2eb;
-  --studio-line: #cfd9cf;
-  --studio-text: #1d2921;
-  --studio-muted: #53665b;
-  --studio-accent: #356e35;
   --studio-amber: #8d5f15;
   --studio-cyan: #12677b;
   --studio-red: #963d32;
-  --studio-wash: #e0ecdf;
   --studio-active-ink: #27552b;
-  --studio-accent-ink: #fff;
   --studio-status: #61766a;
   --studio-rail-text: #30483a;
   --studio-rule: #759366;
@@ -21,22 +13,35 @@
   font-family: inherit;
 }
 .dark :is(.studio-curriculum, .studio-inspector, .studio-coach, .study-map) {
-  --studio-base: #101513;
-  --studio-panel: #141a17;
-  --studio-line: #28332d;
-  --studio-text: #e9eee7;
-  --studio-muted: #9daea1;
-  --studio-accent: #a9dd7b;
   --studio-amber: #e1b573;
   --studio-cyan: #7ac8db;
   --studio-red: #e89b88;
-  --studio-wash: #283b28;
   --studio-active-ink: #d9eec7;
-  --studio-accent-ink: #162014;
   --studio-status: #86978b;
   --studio-rail-text: #c9d4c9;
   --studio-rule: #536e42;
   --studio-scrollbar: #3a483e;
+}
+/* The study map is a dialog portal outside the workspace's token scope. */
+.study-map {
+  --studio-base: #f6f7f6;
+  --studio-panel: #eef0ef;
+  --studio-line: #d3d8d5;
+  --studio-text: #202725;
+  --studio-muted: #56625d;
+  --studio-accent: #416e46;
+  --studio-wash: #e1ece0;
+  --studio-accent-ink: #fff;
+}
+.dark .study-map {
+  --studio-base: #171a19;
+  --studio-panel: #1d211f;
+  --studio-line: #353b38;
+  --studio-text: #e9eeeb;
+  --studio-muted: #a1aaa5;
+  --studio-accent: #a6d39a;
+  --studio-wash: #2b3a2c;
+  --studio-accent-ink: #151c16;
 }
 .studio-curriculum,
 .studio-inspector {
@@ -1085,5 +1090,539 @@
     min-height: 34px;
     padding-inline: 9px;
     font-size: 12px;
+  }
+}
+
+/* Stable workbench: section geometry belongs to the viewport, not to the
+   length of the current trace explanation. The individual surfaces scroll
+   locally so stepping never moves the source, state, or transport. */
+.studio-inspector {
+  --step-height: clamp(128px, 23vh, 270px);
+  --invariant-height: clamp(64px, 8.5vh, 94px);
+  --state-height: clamp(136px, 15.5vh, 174px);
+  --source-min: 142px;
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  border: 0;
+  padding: 0 clamp(12px, 1vw, 22px) 8px;
+}
+.studio-inspector > .studio-rail-head {
+  flex: 0 0 44px;
+  min-height: 0;
+}
+.studio-rail-head,
+.studio-rail-progress,
+.studio-rail-next,
+.studio-inspector-step,
+.studio-inspector-invariant,
+.studio-inspector-source,
+.studio-inspector-state {
+  border: 0;
+}
+.studio-curriculum {
+  border: 0;
+  padding-inline: clamp(10px, 0.9vw, 20px);
+}
+.studio-eyebrow {
+  color: var(--studio-text);
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.studio-rail-progress {
+  padding: 9px 3px 12px;
+}
+.studio-rail-progress-label,
+.studio-rail-caption {
+  font-size: 12px;
+}
+.studio-rail-progress-label strong {
+  font-size: inherit;
+  font-weight: 650;
+  letter-spacing: 0;
+  color: var(--studio-text);
+}
+.studio-rail-progress-meter {
+  margin-block: 9px 5px;
+}
+.studio-rail-track h2 {
+  font-size: 12px;
+  font-weight: 550;
+  margin-block: 0 5px;
+}
+.studio-rail-lesson {
+  min-height: 34px;
+  font-size: 13px;
+  padding: 6px;
+  border: none;
+  border-radius: 4px;
+}
+.studio-rail-lesson[aria-current="page"] {
+  box-shadow: inset 2px 0 var(--studio-accent);
+  font-weight: 630;
+}
+.studio-rail-empty-status {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.studio-rail-lesson[aria-current="page"] .studio-rail-empty-status::before {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--studio-accent);
+  margin: 4px 0 0 4px;
+}
+.studio-rail-score,
+.studio-map-link {
+  font-size: 12px;
+}
+.studio-rail-next {
+  padding-top: 16px;
+}
+.studio-next-link {
+  font-size: 13px;
+}
+.studio-inspector-step {
+  box-sizing: border-box;
+  flex: 0 0 var(--step-height);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 0 10px;
+}
+.studio-inspector-step-label {
+  flex: none;
+  padding-bottom: 5px;
+  margin: 0;
+}
+.studio-change {
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.6;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  gap: 6px;
+}
+.studio-change > span {
+  border-radius: 50%;
+}
+.studio-step-content,
+.studio-state-content,
+.studio-inspector-invariant > p {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--studio-scrollbar) transparent;
+  scrollbar-gutter: stable;
+}
+.studio-step-content:focus-visible,
+.studio-state-content:focus-visible,
+.studio-inspector-invariant > p:focus-visible,
+.studio-adjacent-steps summary:focus-visible,
+.studio-adjacent-steps dl:focus-visible {
+  outline: 1px solid var(--studio-accent);
+  outline-offset: -1px;
+  border-radius: 2px;
+}
+.studio-inspector-step h2 {
+  font-size: clamp(15px, 0.95vw, 19px);
+  line-height: 1.4;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.studio-step-reason,
+.studio-inspector-next p,
+.studio-inspector-invariant p {
+  font-size: clamp(12px, 0.75vw, 15px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.studio-inspector-evidence {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 5px 14px;
+  padding-top: 9px;
+}
+.studio-inspector-evidence dt {
+  font-size: clamp(11px, 0.65vw, 13px);
+}
+.studio-inspector-evidence dd {
+  font: 600 clamp(12px, 0.73vw, 15px)/1.4 var(--studio-mono, monospace);
+  margin-top: 0;
+}
+.studio-inspector-invariant {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--invariant-height);
+  min-height: 0;
+  padding: 9px 0 5px;
+  box-shadow: inset 0 1px
+    color-mix(in srgb, var(--studio-line) 55%, transparent);
+}
+.studio-inspector-invariant p {
+  margin: 3px 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--studio-muted);
+}
+.studio-section-heading {
+  flex: none;
+  min-height: 24px;
+}
+.studio-section-heading h3 {
+  font-size: clamp(13px, 0.75vw, 15px);
+  font-weight: 610;
+}
+.studio-inspector-source {
+  flex: 1 0 var(--source-min);
+  min-height: var(--source-min);
+  max-height: none;
+  padding: 6px 0 4px;
+}
+.studio-code-toolbar {
+  flex: 0 0 32px;
+  min-height: 0;
+}
+.studio-code-toolbar h3 {
+  font-size: clamp(13px, 0.75vw, 15px);
+  font-weight: 610;
+}
+.studio-code-wrap {
+  border: 0;
+  border-radius: 4px;
+}
+.studio-code-wrap[aria-pressed="true"] {
+  background: transparent;
+  color: var(--studio-accent);
+}
+.studio-code-wrap:hover {
+  background: var(--studio-wash);
+}
+.studio-inspector .studio-code-pane {
+  flex: 1 1 0%;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #101513 !important;
+  font-size: clamp(12px, 0.77vw, 16px);
+  line-height: 1.5;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+.studio-code-scroll-hint {
+  flex: 0 0 15px;
+  min-height: 0;
+  font-size: 11px;
+  line-height: 15px;
+}
+.studio-code-scroll-hint[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+.studio-inspector .studio-code-row[aria-current="step"] .studio-code-number {
+  box-shadow: none;
+}
+.studio-inspector-state {
+  box-sizing: border-box;
+  flex: 0 0 var(--state-height);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 0 0;
+}
+.studio-inspector-state .telemetry-state-row {
+  border: 0;
+  box-shadow: none;
+  min-height: 28px;
+  padding: 4px 0;
+  background: transparent;
+}
+.studio-inspector-state .telemetry-state-label {
+  font-size: clamp(11px, 0.65vw, 13px);
+}
+.studio-inspector-state .telemetry-state-value {
+  font-size: clamp(12px, 0.73vw, 15px);
+}
+.studio-adjacent-steps {
+  position: relative;
+  flex: 0 0 32px;
+  min-height: 0;
+}
+.studio-adjacent-steps summary {
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 560;
+}
+.studio-adjacent-steps summary span {
+  font-size: 11px;
+}
+/* An opened disclosure is an intentional overlay, not a row resize. */
+.studio-adjacent-steps dl {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  margin: 0;
+  padding: 12px;
+  z-index: 4;
+  max-height: min(220px, 34vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--studio-base);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 -3px 18px rgb(0 0 0 / 0.25);
+}
+.studio-adjacent-steps dt,
+.studio-adjacent-steps dd {
+  font-size: 12px;
+}
+.studio-coach.lab-coach {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: clamp(165px, 23vh, 224px);
+  max-height: none;
+  overflow: hidden;
+  border-top: 1px solid var(--studio-line);
+  padding: 10px 18px;
+}
+.studio-coach .lab-coach-meta {
+  flex: none;
+}
+.studio-coach .studio-coach-body {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--studio-scrollbar) transparent;
+  scrollbar-gutter: stable;
+}
+.studio-coach .lab-kicker {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: inherit;
+  font-size: 13px;
+}
+.studio-coach .lab-kicker .lab-dot {
+  display: none;
+}
+.studio-coach .lab-choices button {
+  border: 0;
+  background: var(--studio-base);
+}
+.studio-coach .lab-option-id {
+  border: 0;
+  border-radius: 0;
+  padding: 2px 4px;
+  background: transparent;
+}
+.studio-coach .lab-feedback {
+  border: 0;
+  padding-inline: 0;
+}
+.studio-feedback-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+@media (min-width: 1600px) {
+  .studio-rail-track h2 {
+    font-size: 13px;
+  }
+  .studio-rail-lesson {
+    font-size: 14px;
+    min-height: 37px;
+  }
+  .studio-rail-next {
+    font-size: 14px;
+  }
+  .studio-eyebrow {
+    font-size: 14px;
+  }
+  .studio-change {
+    font-size: 13px;
+  }
+}
+@media (min-width: 2200px) {
+  .studio-rail-track h2 {
+    font-size: 14px;
+  }
+  .studio-rail-lesson {
+    font-size: 16px;
+    min-height: 40px;
+  }
+  .studio-rail-next {
+    font-size: 15px;
+  }
+  .studio-eyebrow {
+    font-size: 15px;
+  }
+}
+@media (max-height: 830px) and (min-width: 801px) {
+  .studio-inspector {
+    --step-height: clamp(120px, 19vh, 162px);
+    --invariant-height: 84px;
+    --state-height: 144px;
+    --source-min: 120px;
+  }
+  .studio-inspector > .studio-rail-head {
+    flex-basis: 36px;
+  }
+  .studio-rail-track h2 {
+    margin-bottom: 3px;
+  }
+  .studio-rail-lesson {
+    min-height: 29px;
+    padding-block: 4px;
+  }
+}
+@media (max-width: 800px) {
+  .studio-inspector {
+    --step-height: 158px;
+    --invariant-height: 83px;
+    --state-height: 126px;
+    --source-min: 164px;
+    padding-inline: 14px;
+    height: 100%;
+    overflow: auto;
+  }
+  .studio-inspector-step h2 {
+    font-size: 16px;
+  }
+  .studio-step-reason,
+  .studio-inspector-next p,
+  .studio-inspector-invariant p {
+    font-size: 13px;
+  }
+  .studio-inspector .studio-code-pane {
+    font-size: 13px;
+  }
+  .studio-code-wrap {
+    min-height: 32px;
+  }
+  .studio-coach.lab-coach {
+    height: clamp(240px, 37svh, 320px);
+    padding: 8px 12px;
+  }
+}
+
+/* Execution tokens read as marked variables, not badges. Spatial callouts
+   retain their own semantic styling; the inspector keeps exact source case. */
+.studio-inspector
+  :is(h2, .studio-step-reason, .studio-inspector-next)
+  span[data-token-id]
+  > span {
+  display: inline;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.94em;
+  line-height: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.studio-inspector
+  :is(.studio-code-text, .studio-inspector-evidence, .telemetry-state)
+  span {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.studio-inspector-line {
+  margin-left: auto;
+}
+.studio-step-more {
+  display: inline-flex;
+  flex: 0 0 47px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  color: var(--studio-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  min-height: 20px;
+}
+.studio-step-more[hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+.studio-step-more:hover {
+  color: var(--studio-accent);
+}
+/* State values may become long lists. The row never wraps to a second
+   layout line; the entire value is still available by local scrolling. */
+.studio-inspector-state .telemetry-state-row {
+  box-sizing: border-box;
+  height: clamp(28px, 2.8vh, 37px);
+  min-height: 0;
+}
+.studio-inspector-state .telemetry-state-row > div {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 100%;
+}
+.studio-inspector-state .telemetry-state-label {
+  flex: 0 1 auto;
+  max-width: 66%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.studio-inspector-state .telemetry-state-value {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* A scroll-only explanation/state slot must not display a harshly bisected
+   final line. Fade toward the hidden content only while more is available;
+   reading the end restores a fully opaque bottom. More/Top are real controls. */
+.studio-inspector
+  :is(
+    .studio-step-content,
+    .studio-state-content,
+    .studio-inspector-invariant > p
+  )[data-scroll-state="more"] {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+}
+.studio-inspector
+  :is(
+    .studio-step-content,
+    .studio-state-content,
+    .studio-inspector-invariant > p
+  )[data-scroll-state="top"] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18px, #000 100%);
+}
+.studio-section-heading > .studio-step-more {
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .studio-section-heading > .studio-step-more {
+    min-height: 28px;
   }
 }

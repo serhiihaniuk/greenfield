@@ -10,6 +10,7 @@ import {
   useSpatialScene,
 } from "@/shared/visualization/use-spatial-scene"
 import { EdgeLayer } from "@/shared/visualization/edge-layer"
+import { useSpatialRunEnvelope } from "@/shared/visualization/layouts/spatial-run-envelope"
 import "../spatial-studio.css"
 
 const names = {
@@ -28,17 +29,35 @@ export function TreeView({
   primitive: TreePrimitiveFrameState
 }) {
   const { ref, size } = useSpatialScene()
-  const structure = layoutTree(primitive.data.nodes)
+  const envelope = useSpatialRunEnvelope(primitive.id)
+  const geometry =
+    envelope?.kind === "tree" ? envelope.nodes : primitive.data.nodes
+  const structure = layoutTree(geometry)
   const levels = Math.max(1, ...structure.nodes.map((node) => node.depth + 1))
-  const levelGap = 32
+  // Short desktop cameras can fit a small tree without shrinking its faces
+  // below 52px. Plain 11px annotations need 19px below a face, not the old
+  // 32px gap plus generous world padding.
+  const paddingY = size.height < 300 ? 8 : 18
+  const levelGap = Math.max(
+    22,
+    Math.min(
+      32,
+      Math.floor(
+        (size.height - levels * 52 - 20 - 2 * paddingY) /
+          Math.max(1, levels - 1)
+      )
+    )
+  )
   const diameter = Math.max(
     52,
     Math.min(
       spatialNodeSize(size, 52, 88),
-      Math.floor((size.height - (levels - 1) * levelGap - 56) / levels)
+      Math.floor(
+        (size.height - (levels - 1) * levelGap - 20 - 2 * paddingY) / levels
+      )
     )
   )
-  const layout = layoutTree(primitive.data.nodes, {
+  const layout = layoutTree(geometry, {
     levelHeight: diameter + levelGap,
     siblingWidth: diameter + 26,
   })
@@ -49,15 +68,20 @@ export function TreeView({
       width: diameter,
       height: diameter + 20,
     },
-    { paddingY: 18 }
+    { paddingY }
   )
   const byId = new Map(primitive.data.nodes.map((node) => [node.id, node]))
+  // The run envelope reserves positions, not visible future objects.
+  const visiblePoints = diagram.points.filter((point) => byId.has(point.id))
+  const visibleEdges = layout.edges.filter(
+    (edge) => byId.has(edge.sourceId) && byId.has(edge.targetId)
+  )
   const statuses = [...new Set(primitive.data.nodes.map((node) => node.status))]
 
   useSpatialFocus(
     ref,
-    diagram.points.find((point) => byId.get(point.id)?.status === "active") ??
-      diagram.points.find((point) => byId.get(point.id)?.status === "found"),
+    visiblePoints.find((point) => byId.get(point.id)?.status === "active") ??
+      visiblePoints.find((point) => byId.get(point.id)?.status === "found"),
     { width: diameter, height: diameter + 20 }
   )
 
@@ -73,13 +97,13 @@ export function TreeView({
           style={{ width: diagram.width, height: diagram.height }}
         >
           <EdgeLayer
-            nodes={diagram.points}
-            edges={layout.edges}
+            nodes={visiblePoints}
+            edges={visibleEdges}
             edgeHighlights={primitive.edgeHighlights}
             width={diagram.width}
             height={diagram.height}
           />
-          {diagram.points.map((positioned) => {
+          {visiblePoints.map((positioned) => {
             const node = byId.get(positioned.id)!
             return (
               <div
@@ -95,8 +119,8 @@ export function TreeView({
                   width: diameter,
                   height: diameter,
                   fontSize: Math.round(diameter * 0.34),
-                  left: positioned.x,
-                  top: positioned.y,
+                  left: positioned.x - diameter / 2,
+                  top: positioned.y - diameter / 2,
                 }}
               >
                 <span>{node.label}</span>
@@ -110,7 +134,11 @@ export function TreeView({
           })}
         </div>
       </div>
-      <div className="studio-spatial-legend" aria-label="Node states">
+      <div
+        className="studio-spatial-legend"
+        aria-label="Node states"
+        tabIndex={0}
+      >
         {statuses.map((status) => (
           <span className="studio-legend-item" key={status}>
             <span
