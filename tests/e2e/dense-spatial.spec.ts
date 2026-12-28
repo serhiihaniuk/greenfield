@@ -15,6 +15,8 @@ async function inspectCalls(page: Page) {
       node,
       id: node.dataset.spatialNode,
       status: node.dataset.spatialStatus,
+      branch: node.dataset.callBranch,
+      focus: node.dataset.callFocus === "true",
       rect: node.getBoundingClientRect(),
     }))
     const inside = (inner: DOMRect, outer: DOMRect) =>
@@ -58,9 +60,27 @@ async function inspectCalls(page: Page) {
     )
     const current = nodes.find((node) => node.status === "current")
     const root = nodes[0]
+    const focus = nodes.find((node) => node.focus)
+    const edgeIds = [
+      ...scene.querySelectorAll<SVGPathElement>("[data-edge-id]"),
+    ].map((edge) => edge.dataset.edgeId!)
+    const focusChildren = nodes.filter((node) =>
+      edgeIds.includes(`${focus?.id}->${node.id}`)
+    )
     return {
       count: nodes.length,
       view: scene.getAttribute("data-call-view"),
+      ids: nodes.map((node) => node.id),
+      edgeIds,
+      shown: document
+        .querySelector(".notebook-call-count")
+        ?.getAttribute("aria-label"),
+      focus: focus?.id,
+      focusVisible: Boolean(focus && visible(focus.rect)),
+      focusChildrenVisible: focusChildren.every((node) => visible(node.rect)),
+      spineX: nodes
+        .filter((node) => node.branch === "spine")
+        .map((node) => node.rect.x),
       allVisible: nodes.every((node) => visible(node.rect)),
       allNamed: nodes.every((node) =>
         Boolean(
@@ -147,6 +167,37 @@ for (const viewport of [
         name: "Detailed calls",
         exact: true,
       })
+      const branch = page.getByRole("button", {
+        name: "Active branch",
+        exact: true,
+      })
+      await expect(branch).toHaveAttribute("aria-pressed", "true")
+      await expect
+        .poll(async () => (await inspectCalls(page)).focusVisible)
+        .toBe(true)
+      const activeBranch = await inspectCalls(page)
+      expect(activeBranch.view).toBe("branch")
+      expect(activeBranch.focus).toBe(sample.current)
+      expect(activeBranch.count).toBeGreaterThan(0)
+      expect(activeBranch.shown).toBe(
+        `Showing ${activeBranch.count} of ${sample.expected} calls`
+      )
+      expect(
+        activeBranch.spineX.every(
+          (x) => Math.abs(x - activeBranch.spineX[0]) <= 1
+        )
+      ).toBe(true)
+      expect(activeBranch.focusChildrenVisible).toBe(true)
+      expect(activeBranch.nativeWidth).toBeGreaterThanOrEqual(92)
+      expect(activeBranch.minimumValueFont).toBeGreaterThanOrEqual(16)
+      if (viewport.width === 2560) {
+        expect(activeBranch.nativeWidth).toBe(210)
+        expect(activeBranch.minimumValueFont).toBe(24)
+      }
+      expect(activeBranch.overlaps).toEqual([])
+      expect(activeBranch.labelClips).toEqual([])
+      await page.screenshot({ path: info.outputPath("late-branch.png") })
+      await whole.click()
       await expect(whole).toHaveAttribute("aria-pressed", "true")
       await expect
         .poll(async () => (await inspectCalls(page)).allVisible)
@@ -154,6 +205,12 @@ for (const viewport of [
       const overview = await inspectCalls(page)
       expect(overview.view).toBe("overview")
       expect(overview.count).toBe(sample.expected)
+      expect(activeBranch.ids.every((id) => overview.ids.includes(id))).toBe(
+        true
+      )
+      expect(
+        activeBranch.edgeIds.every((id) => overview.edgeIds.includes(id))
+      ).toBe(true)
       expect(overview.current).toBe(sample.current)
       expect(overview.currentVisible).toBe(true)
       expect(overview.allNamed).toBe(true)

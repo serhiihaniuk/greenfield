@@ -5,6 +5,16 @@ import { wordBreakLesson } from "../../../content/lessons/word-break/lesson"
 import { mechanismReason, splitEvidence, stepLens } from "./step-lens"
 
 describe("explanations are grounded in the displayed execution", () => {
+  it("connects the actual step-25 child, active parent and concrete value", () => {
+    const a = coinChangeLesson.approaches[0],
+      frames = a.project(a.trace(a.parseInput(a.presets[0].rawInput)), "full")
+    expect(mechanismReason("coin-change", frames[24], frames[23])).toContain(
+      "dfs(0) returned 0. In dfs(1), count the coin just used: 0 + 1 = 1."
+    )
+    expect(mechanismReason("coin-change", frames[24], frames[0])).not.toContain(
+      "returned 0"
+    )
+  })
   it("shows a real memo cache hit and which call resumes after it", () => {
     const a = coinChangeLesson.approaches[0]
     const frames = a.project(

@@ -1,23 +1,19 @@
+import type { ReactNode } from "react"
 import {
   BookOpenIcon,
-  CompassIcon,
+  ChevronDownIcon,
   CrosshairIcon,
   LayersIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
+  SearchIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
 } from "lucide-react"
-import { FieldPlate } from "./field-plate"
-import { getPlate, getPrompt } from "./field-notes"
-
 export type MobileView = "trace" | "source" | "context"
-
 interface Props {
   title?: string
-  lessonId?: string
-  difficulty?: string
-  mechanism?: string
+  caseControls: ReactNode
+  showContext: boolean
+  onToggleContext: () => void
   practicing: boolean
   canPredict: boolean
   onShowMap: () => void
@@ -26,17 +22,14 @@ interface Props {
   mobileView: MobileView
   onMobileView: (v: MobileView) => void
   hasSecondaryStage: boolean
-  curriculumVisible: boolean
-  onToggleCurriculum: () => void
   focusMode: boolean
   onToggleFocus: () => void
 }
-
 export function LabHeader({
   title,
-  lessonId,
-  difficulty,
-  mechanism,
+  caseControls,
+  showContext,
+  onToggleContext,
   practicing,
   canPredict,
   onShowMap,
@@ -45,121 +38,74 @@ export function LabHeader({
   mobileView,
   onMobileView,
   hasSecondaryStage,
-  curriculumVisible,
-  onToggleCurriculum,
   focusMode,
   onToggleFocus,
 }: Props) {
-  const plate = getPlate(lessonId)
   return (
     <>
-      <header className="lab-header">
-        <div className="studio-brand-group">
+      <header
+        className="lab-header debug-toolbar"
+        aria-label="Debugger toolbar"
+      >
+        <h1 className="debug-lesson" aria-label={title ?? "Opening algorithm"}>
           <button
             type="button"
-            className="lab-brand"
-            aria-label="Greenfield study map"
-            disabled={practicing}
+            aria-label="Find algorithm"
+            title="Find algorithm (E)"
             onClick={onShowMap}
+            disabled={practicing}
           >
-            <img src="/greenfield.svg" alt="" width="34" height="34" />
-            <span>
-              greenfield<span className="lab-brand-dot">.</span>
-            </span>
+            <SearchIcon size={16} />
+            {title ?? "Opening trace…"}
+            <ChevronDownIcon size={14} />
           </button>
-          <button
-            type="button"
-            className="studio-header-icon studio-toggle-curriculum"
-            aria-label="Toggle curriculum rail"
-            aria-expanded={curriculumVisible && !focusMode}
-            disabled={focusMode || practicing}
-            title="Toggle lesson navigator"
-            onClick={onToggleCurriculum}
-          >
-            {curriculumVisible ? (
-              <PanelLeftCloseIcon size={19} />
-            ) : (
-              <PanelLeftOpenIcon size={19} />
-            )}
-          </button>
-        </div>
-
-        <span className="field-imprint">
-          An illustrated algorithm companion
-        </span>
+        </h1>
+        <div className="studio-case debug-scenario">{caseControls}</div>
         <div className="lab-header-actions">
+          {hasSecondaryStage && (
+            <button
+              type="button"
+              className="field-context-toggle debug-memory-control"
+              onClick={onToggleContext}
+              aria-pressed={showContext}
+              aria-label={
+                showContext ? "Hide working memory" : "Working memory"
+              }
+              title="Inspect stack and memo"
+            >
+              <LayersIcon size={15} />
+              <span>Memory</span>
+            </button>
+          )}
           <button
             type="button"
             className="studio-header-icon studio-focus-mode"
             aria-label={focusMode ? "Exit focus mode" : "Focus visualization"}
             aria-pressed={focusMode}
-            title={
-              focusMode
-                ? "Restore navigator and inspector"
-                : "Expand the visualization"
-            }
             onClick={onToggleFocus}
+            title={focusMode ? "Restore code and notes" : "Focus visualization"}
           >
             {focusMode ? (
-              <PanelRightOpenIcon size={19} />
+              <PanelRightOpenIcon size={16} />
             ) : (
-              <PanelRightCloseIcon size={19} />
+              <PanelRightCloseIcon size={16} />
             )}
-            <span>{focusMode ? "Restore notes" : "Figure only"}</span>
-          </button>
-          <button
-            type="button"
-            className="lab-nav"
-            aria-label="Study map"
-            disabled={practicing}
-            onClick={onShowMap}
-          >
-            <CompassIcon size={18} /> <span>Study map</span>
+            <span>{focusMode ? "Restore" : "Focus"}</span>
           </button>
           <button
             type="button"
             id="lab-practice-trigger"
+            aria-label={practicing ? "End drill" : "Predict"}
             className="lab-action"
             disabled={!canPredict && !practicing}
             aria-pressed={practicing}
-            title={
-              practicing
-                ? "Exit prediction practice"
-                : canPredict
-                  ? "Predict decisions and reveal the trace"
-                  : "Prediction practice is unavailable for this run"
-            }
             onClick={practicing ? onExit : onStart}
           >
-            <CrosshairIcon size={18} />
+            <CrosshairIcon size={15} />
             <span>{practicing ? "End drill" : "Predict"}</span>
           </button>
         </div>
       </header>
-
-      <div className="field-titleband">
-        <div className="field-folio" aria-hidden="true">
-          <span>PLATE</span>
-          <strong>{plate.folio}</strong>
-        </div>
-        <div className="field-titles">
-          <div className="field-byline">
-            <span>{plate.title}</span>
-            <i aria-hidden="true">/</i>
-            <span>{mechanism ?? "Walkthrough"}</span>
-            {difficulty && (
-              <>
-                <i aria-hidden="true">/</i>
-                <span>{difficulty}</span>
-              </>
-            )}
-          </div>
-          <h1>{title ?? "Opening trace…"}</h1>
-          {lessonId && <p className="field-prompt">{getPrompt(lessonId)}</p>}
-        </div>
-        <FieldPlate family={plate.family} />
-      </div>
-
       <nav className="lab-mobile-nav" aria-label="Workspace view">
         <button
           type="button"

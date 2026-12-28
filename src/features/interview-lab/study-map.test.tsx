@@ -52,17 +52,19 @@ describe("study map", () => {
       />
     )
 
-    const dialog = await screen.findByRole("dialog", { name: "Study map" })
-    expect(within(dialog).getAllByText("Not practiced")).toHaveLength(
+    const dialog = await screen.findByRole("dialog", { name: "Find algorithm" })
+    expect(within(dialog).getAllByRole("option")).toHaveLength(
       listCatalogEntries().length
     )
-    const review = within(dialog).getByLabelText("Practice and review")
-    expect(review).not.toHaveTextContent("Last")
-    fireEvent.click(
-      within(review).getByRole("button", {
-        name: "Maximum Depth of Binary Tree",
-      })
+    expect(within(dialog).queryByText("Practice history")).toBeNull()
+    const input = within(dialog).getByRole("combobox")
+    fireEvent.change(input, { target: { value: "never matches anything" } })
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      "No matching algorithms"
     )
+    fireEvent.change(input, { target: { value: "maximum depth" } })
+    expect(within(dialog).getAllByRole("option")).toHaveLength(1)
+    fireEvent.keyDown(input, { key: "Enter" })
     expect(onChoose).toHaveBeenCalledWith("maximum-depth")
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
@@ -84,11 +86,12 @@ describe("study map", () => {
       />
     )
 
-    const dialog = await screen.findByRole("dialog", { name: "Study map" })
-    const review = within(dialog).getByLabelText("Practice and review")
-    expect(review).toHaveTextContent("Revisit a missed prediction")
+    const dialog = await screen.findByRole("dialog", { name: "Find algorithm" })
+    fireEvent.click(within(dialog).getByText("Practice history"))
     expect(within(dialog).getByText("Last 1/3 · Best 3/3")).toBeInTheDocument()
-    fireEvent.click(within(review).getByRole("button", { name: /Word Break/ }))
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /word break.*Last/i })
+    )
     expect(onChoose).toHaveBeenCalledExactlyOnceWith("word-break")
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
   })

@@ -314,7 +314,7 @@ for (const fixture of reproduced) {
       await page.goto("/lessons/coin-change")
       await verifyClassicScrollbar(page)
       await expect(
-        page.getByRole("button", { name: "Whole tree", exact: true })
+        page.getByRole("button", { name: "Active branch", exact: true })
       ).toHaveAttribute("aria-pressed", "true")
       await jump(page, fixture.step)
       await selectDetailedCalls(page)
@@ -356,6 +356,18 @@ for (const fixture of reproduced) {
       expect(overview.actualScroll[1]).toBeLessThanOrEqual(
         overview.viewport[1] + 1
       )
+      await page
+        .getByRole("button", { name: "Active branch", exact: true })
+        .click()
+      await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+        "data-call-view",
+        "branch"
+      )
+      await expect(page.getByLabel("Timeline", { exact: true })).toHaveValue(
+        String(fixture.step)
+      )
+      await page.waitForTimeout(1000)
+      assertIdle(await observeIdle(page))
     })
   })
 }
@@ -368,6 +380,14 @@ test("genuinely dense Coin Change keeps its intentional classic scrolling plus i
   await page.goto("/lessons/coin-change")
   await verifyClassicScrollbar(page)
   await jump(page, 140)
+  const branch = await observeIdle(page)
+  assertIdle(branch)
+  await page.getByRole("button", { name: "Whole tree", exact: true }).click()
+  await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+    "data-call-view",
+    "overview"
+  )
+  await page.waitForTimeout(1000)
   const overview = await observeIdle(page)
   assertIdle(overview)
   expect(overview.actualScroll[0]).toBeLessThanOrEqual(overview.viewport[0] + 1)
@@ -419,6 +439,11 @@ test("classic fractional CSS zoom remains idle in all structural mechanism famil
     await jump(page, step)
     assertIdle(await observeIdle(page))
     if (slug === "maximum-depth") {
+      await page
+        .getByRole("button", { name: "Whole tree", exact: true })
+        .click()
+      await page.waitForTimeout(1000)
+      assertIdle(await observeIdle(page))
       await selectDetailedCalls(page)
       assertIdle(await observeIdle(page))
     }

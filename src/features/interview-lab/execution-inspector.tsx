@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react"
 import {
   ChevronDown,
   ChevronUp,
@@ -27,6 +33,8 @@ interface ExecutionInspectorProps {
   previousFrame?: Frame
   nextFrame?: Frame
   initialReading?: "source" | "notes"
+  pastFrames?: { index: number; frame: Frame }[]
+  onRevisit?: (index: number) => void
   practicing?: boolean
 }
 
@@ -143,6 +151,8 @@ export function ExecutionInspector({
   nextFrame,
   practicing,
   initialReading = "notes",
+  pastFrames,
+  onRevisit,
 }: ExecutionInspectorProps) {
   const [reading, setReading] = useState<"notes" | "source" | "state">(
     initialReading
@@ -150,7 +160,9 @@ export function ExecutionInspector({
   const plate = getPlate(lessonId)
   const changes = !blockedMessage ? stepLens(previousFrame, frame) : []
   const note = lessonId ? getFieldNote(lessonId) : undefined
-  const extraReason = !blockedMessage ? mechanismReason(lessonId, frame) : ""
+  const extraReason = !blockedMessage
+    ? mechanismReason(lessonId, frame, previousFrame)
+    : ""
   const split = !blockedMessage ? splitEvidence(lessonId, frame) : undefined
   const narration = frame?.narration
   const showFrame = frame && narration && !blockedMessage
@@ -191,12 +203,17 @@ export function ExecutionInspector({
     <aside
       className="studio-inspector"
       aria-label="Execution inspector"
+      style={
+        {
+          "--debug-code-lines": codePrimitive?.data.lines.length ?? 12,
+        } as CSSProperties
+      }
       data-testid="reference-column"
       data-has-state={Boolean(statePrimitives?.length)}
       data-reading={reading}
     >
       <div className="studio-rail-head">
-        <span className="studio-eyebrow">Step by step</span>
+        <span className="studio-eyebrow">Execution</span>
         <span className="studio-inspector-count">
           {showFrame
             ? `${String(frameIndex + 1).padStart(2, "0")} / ${String(frameCount).padStart(2, "0")}`
@@ -355,21 +372,20 @@ export function ExecutionInspector({
 
       {note && (
         <section className="studio-inspector-invariant" aria-label="Invariant">
-          <div className="studio-section-heading">
-            <h3 title={plate.question}>Invariant</h3>
-            <ScrollAffordance {...invariantScroll} label="invariant" />
-          </div>
-          <div className="field-invariant-copy" data-invariant={note.anchor}>
-            <p
-              tabIndex={0}
-              ref={invariantContent}
-              data-scroll-state={invariantScroll.location}
-            >
-              {invariantRepeatsHeadline
-                ? "Stated in the current step."
-                : note.anchor}
-            </p>
-          </div>
+          <details className="debug-rule">
+            <summary title={plate.question}>Invariant</summary>
+            <div className="field-invariant-copy" data-invariant={note.anchor}>
+              <p
+                tabIndex={0}
+                ref={invariantContent}
+                data-scroll-state={invariantScroll.location}
+              >
+                {invariantRepeatsHeadline
+                  ? "Stated in the current step."
+                  : note.anchor}
+              </p>
+            </div>
+          </details>
         </section>
       )}
       {!blockedMessage && codePrimitive && (
@@ -417,6 +433,32 @@ export function ExecutionInspector({
           </div>
         </section>
       ) : null}
+      {showFrame && !practicing && pastFrames && onRevisit && (
+        <section
+          className="debug-history"
+          aria-label="Previous executed instructions"
+        >
+          <h3>Recent instructions</h3>
+          {pastFrames.length ? (
+            <ol>
+              {pastFrames.map(({ index, frame: f }) => (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    onClick={() => onRevisit(index)}
+                    title={`Revisit step ${index + 1}`}
+                  >
+                    <code>{f.codeLine}</code>
+                    <span>{f.narration.summary}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>The trace starts here.</p>
+          )}
+        </section>
+      )}
       {showFrame && (
         <details className="studio-adjacent-steps">
           <summary>

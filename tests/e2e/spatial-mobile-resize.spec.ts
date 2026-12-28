@@ -128,6 +128,8 @@ test("whole call-tree overview survives desktop-to-phone resize, with native det
   await page.goto("/lessons/coin-change")
   const scene = page.getByTestId("execution-tree-canvas")
   const timeline = page.getByLabel("Timeline", { exact: true })
+  await expect(scene).toHaveAttribute("data-call-view", "branch")
+  await page.getByRole("button", { name: "Whole tree", exact: true }).click()
   await expect(scene).toHaveAttribute("data-call-view", "overview")
   await timeline.fill("140")
   await expect(timeline).toHaveValue("140")
@@ -178,4 +180,103 @@ test("whole call-tree overview survives desktop-to-phone resize, with native det
   await expect(timeline).toHaveValue("140")
   await expect.poll(async () => (await readCamera(page)).hidden).toEqual([])
   expect(await readCamera(page)).toEqual(overview)
+})
+
+test("active branch keeps the causal dfs(1) and returned dfs(0) together through a normal-motion laptop/wide/phone resize and mode roundtrip", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto("/lessons/coin-change")
+  const scene = page.getByTestId("execution-tree-canvas")
+  const slider = page.getByLabel("Timeline", { exact: true })
+  await expect(scene).toHaveAttribute("data-call-view", "branch")
+  await slider.fill("24")
+  await expect(slider).toHaveValue("24")
+  const branch = () =>
+    scene.evaluate((port) => {
+      const camera = port.getBoundingClientRect()
+      const stage = document
+        .querySelector('[data-testid="stage-scroll-region"]')!
+        .getBoundingClientRect()
+      const actual = (id: string) => {
+        const n = port.querySelector<HTMLElement>(`[data-spatial-node="${id}"]`)
+        if (!n) return undefined
+        const r = n.getBoundingClientRect()
+        return {
+          visible:
+            r.top >= Math.max(0, camera.top, stage.top) - 1 &&
+            r.bottom <=
+              Math.min(innerHeight, camera.bottom, stage.bottom) + 1 &&
+            r.left >= Math.max(0, camera.left, stage.left) - 1 &&
+            r.right <= Math.min(innerWidth, camera.right, stage.right) + 1,
+          x: r.x,
+          w: r.width,
+          h: r.height,
+          font: Number.parseFloat(
+            getComputedStyle(n.querySelector(".notebook-call-argument")!)
+              .fontSize
+          ),
+          label: n.getAttribute("aria-label"),
+        }
+      }
+      return {
+        focus: actual("call-6"),
+        child: actual("call-7"),
+        count: document
+          .querySelector(".notebook-call-count")
+          ?.getAttribute("aria-label"),
+        edge: Boolean(port.querySelector('[data-edge-id="call-6->call-7"]')),
+        viewW: innerWidth,
+        viewH: innerHeight,
+        documentW: document.documentElement.scrollWidth,
+        documentH: document.documentElement.scrollHeight,
+      }
+    })
+  async function check(width: number) {
+    await expect
+      .poll(async () => {
+        const r = await branch()
+        return r.focus?.visible && r.child?.visible
+      })
+      .toBe(true)
+    const r = await branch()
+    expect(r.count).toBe("Showing 7 of 7 calls")
+    expect(r.edge).toBe(true)
+    expect(r.focus!.label).toMatch(/dfs rem 1: Current/)
+    expect(r.child!.label).toMatch(/dfs rem 0: Base case, return 0/)
+    expect(Math.abs(r.child!.x - r.focus!.x)).toBeLessThanOrEqual(1)
+    expect(r.focus!.w).toBeGreaterThanOrEqual(92)
+    expect(r.focus!.font).toBeGreaterThanOrEqual(16)
+    if (width === 2560)
+      expect([r.focus!.w, r.focus!.h, r.focus!.font]).toEqual([210, 72, 24])
+    expect(r.documentW).toBeLessThanOrEqual(r.viewW + 1)
+    expect(r.documentH).toBeLessThanOrEqual(r.viewH + 1)
+    await page.screenshot({
+      path: info.outputPath(`active-branch-${width}-step25.png`),
+    })
+    return r
+  }
+  await check(1366)
+  await page.setViewportSize({ width: 2560, height: 1440 })
+  await expect.poll(async () => (await branch()).focus?.w).toBe(210)
+  await check(2560)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(async () => (await branch()).focus?.font).toBe(16)
+  const phone = await check(390)
+  await page.getByRole("button", { name: "Whole tree", exact: true }).click()
+  await expect(scene).toHaveAttribute("data-call-view", "overview")
+  await expect(scene.locator("[data-spatial-node]")).toHaveCount(7)
+  await expect(slider).toHaveValue("24")
+  await page
+    .getByRole("button", { name: "Detailed calls", exact: true })
+    .click()
+  await expect(scene).toHaveAttribute("data-call-view", "detail")
+  await expect(slider).toHaveValue("24")
+  await page.getByRole("button", { name: "Active branch", exact: true }).click()
+  await expect(scene).toHaveAttribute("data-call-view", "branch")
+  await expect(slider).toHaveValue("24")
+  const restored = await check(390)
+  expect(restored.focus!.w).toBe(phone.focus!.w)
+  expect(restored.focus!.font).toBe(phone.focus!.font)
 })

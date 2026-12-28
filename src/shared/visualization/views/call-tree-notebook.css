@@ -1,0 +1,211 @@
+/* Native, readable active-call figure. Geometry comes from the current
+   branch layout; no CSS scales or changes hit-testing/scroll measurements. */
+.notebook-call-tools > div {
+  display: flex;
+  min-width: 0;
+  gap: 3px;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.notebook-call-tools > div > button {
+  flex: none;
+}
+.notebook-call-count {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.studio-spatial-scene[data-call-view="branch"] .studio-call-node {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 5px;
+  border-radius: 6px;
+  text-align: center;
+  min-width: 0;
+  box-shadow: none;
+  transition:
+    background-color 140ms,
+    border-color 140ms,
+    color 140ms;
+}
+.studio-spatial-scene[data-call-view="branch"]
+  .studio-call-node[data-call-focus="true"] {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 2px var(--studio-canvas),
+    0 0 0 3px var(--node-stroke);
+}
+.studio-spatial-scene[data-call-view="branch"] .notebook-call-argument {
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.studio-spatial-scene[data-call-view="branch"] .notebook-call-story {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  color: var(--node-accent);
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1.1;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.studio-spatial-scene[data-call-view="branch"] .notebook-call-story > span {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: inherit;
+  color: inherit;
+}
+.studio-spatial-scene[data-call-view="branch"] .notebook-call-story b {
+  color: var(--node-ink);
+  font-weight: 700;
+}
+.studio-spatial-scene[data-call-view="branch"]
+  .studio-call-node[data-call-focus="true"]
+  .notebook-call-story {
+  font-weight: 680;
+}
+@media (min-width: 1200px) {
+  .studio-spatial-scene[data-call-view="branch"] .notebook-call-story {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .notebook-call-tools > div > button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .notebook-call-count {
+    font-size: 10px;
+  }
+}
+
+.studio-spatial-scene[data-call-view="branch"] .notebook-call-argument > span {
+  text-transform: none;
+  letter-spacing: inherit;
+  font-weight: inherit;
+}
+
+/* The debugger's reading hierarchy is neutral until a semantic state earns
+   color: waiting/archived calls are grey; focused execution uses blue, true
+   return/base states retain their existing semantic greens. The scope also
+   overrides the former Fieldguide green focus in the optional whole map. */
+.studio-spatial-shell[data-primitive-kind="call-tree"] {
+  --call-wait-fill: #27292f;
+  --call-wait-stroke: #656a76;
+  --call-wait-ink: #e8eaf0;
+  --call-wait-accent: #b6bbc6;
+  --call-active-fill: #303750;
+  --call-active-stroke: #a4b1ff;
+  --call-active-ink: #f0f3ff;
+  --call-active-accent: #bec9ff;
+  --call-edge-neutral: #777e8a;
+}
+.light .studio-spatial-shell[data-primitive-kind="call-tree"] {
+  --call-wait-fill: #f3f4f6;
+  --call-wait-stroke: #9da3af;
+  --call-wait-ink: #343840;
+  --call-wait-accent: #626977;
+  --call-active-fill: #e7ebff;
+  --call-active-stroke: #536cd1;
+  --call-active-ink: #24336f;
+  --call-active-accent: #4058b5;
+  --call-edge-neutral: #a1a5b0;
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-spatial-scene[data-call-view]
+  .studio-call-node:is(
+    [data-spatial-status="waiting"],
+    [data-spatial-status="archived"]
+  ) {
+  --node-fill: var(--call-wait-fill);
+  --node-stroke: var(--call-wait-stroke);
+  --node-ink: var(--call-wait-ink);
+  --node-accent: var(--call-wait-accent);
+  background: var(--node-fill);
+  border-color: var(--node-stroke);
+  color: var(--node-ink);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-spatial-scene[data-call-view]
+  .studio-call-node[data-spatial-status="current"] {
+  --node-fill: var(--call-active-fill);
+  --node-stroke: var(--call-active-stroke);
+  --node-ink: var(--call-active-ink);
+  --node-accent: var(--call-active-accent);
+  background: var(--node-fill);
+  border-color: var(--node-stroke);
+  color: var(--node-ink);
+  box-shadow:
+    0 0 0 2px var(--studio-canvas),
+    0 0 0 3px var(--call-active-stroke);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-spatial-scene[data-call-view="branch"]
+  .studio-call-node[data-call-focus="true"] {
+  box-shadow:
+    0 0 0 2px var(--studio-canvas),
+    0 0 0 3px var(--call-active-stroke);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-spatial-scene
+  [data-edge-tone="default"] {
+  stroke: var(--call-edge-neutral);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-spatial-scene
+  [data-edge-tone="active"] {
+  stroke: var(--call-active-stroke);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-legend-dot:is(
+    [data-spatial-status="waiting"],
+    [data-spatial-status="archived"]
+  ) {
+  background: var(--call-wait-fill);
+  border-color: var(--call-wait-stroke);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-legend-dot[data-spatial-status="current"] {
+  background: var(--call-active-stroke);
+  border-color: var(--call-active-stroke);
+}
+.studio-spatial-shell[data-primitive-kind="call-tree"]
+  .studio-spatial-scene[data-call-view="branch"]
+  .studio-call-node[data-spatial-status="waiting"]
+  .notebook-call-argument
+  > span {
+  color: inherit;
+}
+@media (min-width: 1800px) {
+  .studio-spatial-scene[data-call-view="branch"] .notebook-call-story {
+    font-size: 13px;
+  }
+  .studio-spatial-scene[data-call-view="branch"] .studio-call-node {
+    gap: 6px;
+  }
+}
+
+.notebook-scroll-note {
+  font: inherit;
+  color: var(--studio-muted);
+}
+@media (max-width: 800px) {
+  .notebook-scroll-note {
+    display: none;
+  }
+}

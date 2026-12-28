@@ -89,7 +89,8 @@ export function stepLens(
  * predate structured narration. Read only the current event's recorded values. */
 export function mechanismReason(
   lessonId: string | undefined,
-  frame: Frame | undefined
+  frame: Frame | undefined,
+  previous?: Frame
 ) {
   if (!frame) return ""
   const line = frame.codeLine
@@ -117,8 +118,24 @@ export function mechanismReason(
       return `The subproblem for ${scalar("childRemaining")} is finished. The parent now has its answer (${scalar("childValue")}) and can test that choice.`
     if (line === "L9")
       return "An impossible child cannot improve the best result; only a finite child answer can be extended."
-    if (line === "L10")
+    if (line === "L10") {
+      const earlier = previous?.narration.sourceValues
+      if (
+        previous?.codeLine === "L9" &&
+        earlier &&
+        p.callId != null &&
+        earlier.callId === p.callId &&
+        earlier.coin === p.coin &&
+        earlier.remaining === p.remaining &&
+        typeof earlier.childValue === "number" &&
+        typeof p.candidate === "number" &&
+        typeof p.remaining === "number" &&
+        typeof p.coin === "number"
+      ) {
+        return `dfs(${p.remaining - p.coin}) returned ${earlier.childValue}. In dfs(${p.remaining}), count the coin just used: ${earlier.childValue} + 1 = ${p.candidate}.`
+      }
       return "The child counted coins for the smaller remainder. Add one for the coin that led to that child."
+    }
     if (line === "L11")
       return "Only the cheapest valid branch seen so far is carried forward."
     if (line === "L13" && amount !== undefined)

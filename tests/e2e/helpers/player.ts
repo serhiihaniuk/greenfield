@@ -9,12 +9,17 @@ export async function selectFooterOption(
     await expect(
       page.getByRole("button", { name: "Next frame", exact: true })
     ).toBeVisible()
-    await page.getByRole("button", { name: "Open problem selector" }).click()
+    await page
+      .getByRole("button", { name: "Find algorithm", exact: true })
+      .click()
 
-    const dialog = page.getByRole("dialog", { name: "Choose a Problem" })
+    const dialog = page.getByRole("dialog", { name: "Find algorithm" })
     await expect(dialog).toBeVisible()
-    await dialog.getByPlaceholder(/search lessons/i).fill(option)
-    await dialog.getByRole("button", { name: new RegExp(option, "i") }).click()
+    await dialog.getByRole("combobox", { name: "Find algorithm" }).fill(option)
+    await dialog
+      .getByRole("listbox", { name: "Algorithms" })
+      .getByRole("option", { name: option, exact: true })
+      .click()
 
     await expect(dialog).toBeHidden()
     return
@@ -27,16 +32,19 @@ export async function selectFooterOption(
 
     const dialog = page.getByRole("dialog", { name: "Preset Studio" })
     await expect(dialog).toBeVisible()
-    await dialog
-      .getByRole("button", { name: new RegExp(option, "i") })
-      .evaluate((element) => {
-        ;(element as HTMLButtonElement).click()
-      })
-    await dialog
-      .getByRole("button", { name: /run preset|active preset/i })
-      .evaluate((element) => {
-        ;(element as HTMLButtonElement).click()
-      })
+    const scenario = dialog
+      .getByRole("group", { name: "Input scenarios" })
+      .getByRole("button", { name: option, exact: true })
+    await scenario.click()
+    await expect(scenario).toHaveAttribute("aria-pressed", "true")
+    const run = dialog.getByRole("button", { name: "Run preset", exact: true })
+    if (await run.isVisible()) await run.click()
+    else {
+      await expect(
+        dialog.getByRole("button", { name: "Active", exact: true })
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
+    }
 
     await expect(dialog).toBeHidden()
     return

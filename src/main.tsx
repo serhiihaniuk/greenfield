@@ -1,4 +1,5 @@
 import "./features/interview-lab/field-guide.css"
+import "./features/interview-lab/debug-workbench.css"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 

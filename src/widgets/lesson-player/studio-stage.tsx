@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  useRef,
-  type ReactNode,
-  type KeyboardEvent,
-} from "react"
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react"
 import type { Frame } from "@/domains/projection/types"
 import type { CodeTracePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type { PrimitiveFrameState } from "@/entities/visualization/types"
@@ -59,7 +52,7 @@ interface Props {
   inlineState: PrimitiveFrameState[]
   selectedPrimitiveId?: string
   codePrimitive?: CodeTracePrimitiveFrameState
-  caseControls: ReactNode
+  showContext: boolean
   practicing: boolean
   verified: boolean
 }
@@ -76,7 +69,7 @@ export function StudioStage({
   inlineState,
   selectedPrimitiveId,
   codePrimitive,
-  caseControls,
+  showContext,
   practicing,
   verified,
 }: Props) {
@@ -84,7 +77,6 @@ export function StudioStage({
     verified && frame
       ? codePrimitive?.data.lines.find((line) => line.id === frame.codeLine)
       : undefined
-  const [showContext, setShowContext] = useState(false)
   const scrollport = useRef<HTMLElement>(null)
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return
@@ -182,33 +174,6 @@ export function StudioStage({
         className="studio-scene"
         data-show-context={showContext}
       >
-        <div className="studio-case">
-          {caseControls}
-          {secondary.length > 0 && (
-            <button
-              type="button"
-              className="field-context-toggle"
-              aria-pressed={showContext}
-              onClick={() => setShowContext((v) => !v)}
-            >
-              {showContext ? "Hide working memory" : "Working memory"}{" "}
-              <span aria-hidden="true">{showContext ? "−" : "+"}</span>
-            </button>
-          )}
-          <div className="studio-scene-phase">
-            <span className="studio-live-dot" />
-            <span>{practicing ? "Practice" : "Live figure"}</span>
-            {frame && (
-              <>
-                <span className="studio-phase-divider" />
-                <span className="studio-phase-name">
-                  {frame.visualChangeType}
-                </span>
-                <span className="studio-line-id">{frame.codeLine}</span>
-              </>
-            )}
-          </div>
-        </div>
         <section
           data-testid="stage-scroll-region"
           className="studio-stage-scroll"

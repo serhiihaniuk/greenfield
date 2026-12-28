@@ -69,16 +69,14 @@ for (const viewport of [
             ".studio-spatial-node,.studio-grid-cell,.mechanism-cell,.boundary-symbol"
           )
           const n = node?.getBoundingClientRect()
-          const callOverview = box.querySelector('[data-call-view="overview"]')
-          const callPort = callOverview?.getBoundingClientRect()
-          const callNodes = callOverview
+          const branch = box.querySelector('[data-call-view="branch"]')
+          const callPort = branch?.getBoundingClientRect()
+          const callNodes = branch
             ? Array.from(
-                callOverview.querySelectorAll<HTMLElement>(
-                  "[data-spatial-node]"
-                )
+                branch.querySelectorAll<HTMLElement>("[data-spatial-node]")
               ).map((call) => {
                 const b = call.getBoundingClientRect()
-                const label = call.querySelector(".studio-call-state")!
+                const label = call.querySelector(".notebook-call-argument")!
                 return {
                   width: b.width,
                   height: b.height,
@@ -91,6 +89,7 @@ for (const viewport of [
                   described: Boolean(
                     call.getAttribute("aria-label") && call.title
                   ),
+                  focus: call.dataset.callFocus === "true",
                 }
               })
             : []
@@ -117,20 +116,28 @@ for (const viewport of [
         expect(bounds.worldWidth).toBeGreaterThan(bounds.stageWidth * 0.63)
         expect(bounds.worldHeight).toBeGreaterThan(bounds.stageHeight * 0.34)
         if (lesson.kind === "call-tree") {
-          // The overview intentionally uses compact readable marks. It must
-          // show the whole current tree; detailed calls retain native size
-          // and genuine local panning in the spatial-specific regressions.
+          // The default branch is deliberately compact, but its actual
+          // focus remains large/readable and physically visible. All-call
+          // history and native detail retain their independent full-run gates.
           expect(bounds.callNodes.length).toBeGreaterThan(0)
+          const focused = bounds.callNodes.filter((call) => call.focus)
+          expect(focused).toHaveLength(1)
+          expect(focused[0].visible).toBe(true)
           for (const call of bounds.callNodes) {
-            expect(call.width).toBeGreaterThanOrEqual(26)
-            expect(call.height).toBeGreaterThanOrEqual(24)
-            expect(call.fontSize).toBeGreaterThanOrEqual(12)
-            expect(call.visible).toBe(true)
+            expect(call.width).toBeGreaterThanOrEqual(92)
+            expect(call.height).toBeGreaterThanOrEqual(56)
+            expect(call.fontSize).toBeGreaterThanOrEqual(16)
             expect(call.described).toBe(true)
           }
           await expect(
-            page.getByRole("button", { name: "Whole tree" })
+            page.getByRole("button", { name: "Active branch" })
           ).toHaveAttribute("aria-pressed", "true")
+          await expect(
+            page.getByRole("button", { name: "Whole tree" })
+          ).toBeVisible()
+          await expect(
+            page.getByRole("button", { name: "Detailed calls" })
+          ).toBeVisible()
           await expect(
             page.getByRole("group", { name: "Working memory summary" })
           ).toBeVisible()
@@ -140,10 +147,28 @@ for (const viewport of [
           if (lesson.kind === "array" || lesson.kind === "sequence")
             expect(bounds.nodeVisible).toBe(true)
         }
+        // The real current line is the desktop execution label; the
+        // standalone copy is deliberately hidden outside Focus/mobile.
+        await expect(page.locator(".debug-toolbar")).toBeVisible()
+        expect(
+          (await page.locator(".debug-toolbar").boundingBox())!.height
+        ).toBeLessThanOrEqual(52)
+        await expect(page.locator(".field-titleband")).toHaveCount(0)
+        const finder = page.getByRole("button", { name: "Find algorithm" })
+        await expect(finder).toBeVisible()
+        await expect(
+          page.getByRole("heading", { level: 1 })
+        ).toHaveAccessibleName((await finder.innerText()).trim())
         const instruction = page.locator("[data-active-source]")
-        await expect(instruction).toBeVisible()
-        await expect(instruction).not.toBeEmpty()
+        await expect(instruction).toBeHidden()
         await sourceLineIsVisible(page)
+        const activeSource = page.locator(
+          ".studio-code-pane [aria-current=step]"
+        )
+        expect(await activeSource.getAttribute("data-code-line")).toBe(
+          await instruction.getAttribute("data-active-source")
+        )
+        await expect(activeSource.locator(".studio-code-text")).not.toBeEmpty()
         await expect(page.getByText(/Runtime failure/i)).toHaveCount(0)
       })
     }
@@ -161,7 +186,14 @@ test("all ten lesson worlds and code are accessible on a phone without page over
       await goToStep(page, lesson.slug, lesson.step)
       await expect(
         page.getByRole("navigation", { name: "Curriculum" })
-      ).toBeHidden()
+      ).toHaveCount(0)
+      await expect(
+        page.getByRole("button", { name: "Find algorithm" })
+      ).toBeVisible()
+      expect(
+        (await page.locator(".debug-toolbar").boundingBox())!.height
+      ).toBeLessThanOrEqual(52)
+      await expect(page.locator("[data-active-source]")).toBeVisible()
       await expect(page.getByTestId("studio-world")).toBeVisible()
       await expect(
         page
@@ -186,7 +218,7 @@ test("all ten lesson worlds and code are accessible on a phone without page over
   }
 })
 
-test("focus, curriculum navigation and speed preserve a verified trace", async ({
+test("focus, searchable algorithm switcher and speed preserve a verified trace", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -195,31 +227,46 @@ test("focus, curriculum navigation and speed preserve a verified trace", async (
   const before = await slider.inputValue()
   const world = page.getByTestId("studio-world")
   const initialWidth = (await world.boundingBox())!.width
-  const rail = page.getByRole("navigation", { name: "Curriculum" })
-  const toggle = page.getByRole("button", { name: "Toggle curriculum rail" })
-  await expect(rail).toBeHidden()
-  await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  const finder = page.getByRole("button", { name: "Find algorithm" })
+  const instruction = page.locator("[data-active-source]")
   await expect(
-    page.getByRole("button", { name: "Study map", exact: true })
-  ).toBeVisible()
+    page.getByRole("navigation", { name: "Curriculum" })
+  ).toHaveCount(0)
+  await expect(finder).toBeVisible()
+  await expect(instruction).toBeHidden()
   await page.getByRole("button", { name: "Focus visualization" }).click()
   expect((await world.boundingBox())!.width).toBeGreaterThan(
     initialWidth * 1.25
   )
+  await expect(instruction).toBeVisible()
   await expect(slider).toHaveValue(before)
   await page.getByRole("button", { name: "Exit focus mode" }).click()
   await sourceLineIsVisible(page)
-  await expect(rail).toBeHidden()
-  await toggle.click()
-  await expect(rail).toBeVisible()
-  await expect(toggle).toHaveAttribute("aria-expanded", "true")
+  await expect(instruction).toBeHidden()
+  await finder.click()
+  const dialog = page.getByRole("dialog", { name: "Find algorithm" })
+  const search = dialog.getByRole("combobox", { name: "Find algorithm" })
+  await expect(
+    dialog.getByRole("listbox", { name: "Algorithms" }).getByRole("option")
+  ).toHaveCount(10)
+  await expect(
+    dialog.getByRole("option", { name: "Binary Search", exact: true })
+  ).toHaveAttribute("aria-current", "page")
+  await expect(
+    dialog.getByText("Practice history", { exact: true })
+  ).toHaveCount(0)
+  await search.fill("does not exist")
+  await expect(dialog.getByRole("status")).toContainText(
+    "No matching algorithms"
+  )
+  await search.press("Escape")
+  await expect(dialog).toBeHidden()
   await expect(slider).toHaveValue(before)
-  await toggle.click()
-  await expect(rail).toBeHidden()
-  await expect(slider).toHaveValue(before)
-  await toggle.click()
-  await expect(rail).toBeVisible()
-  await rail.getByRole("button", { name: /Word Break/ }).click()
+  await finder.click()
+  await search.fill("Word Break")
+  await expect(dialog.getByRole("option")).toHaveCount(1)
+  await search.press("Enter")
+  await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/\/lessons\/word-break$/)
   await expect(slider).toHaveValue("0")
   await page.getByRole("combobox", { name: "Playback speed" }).click()

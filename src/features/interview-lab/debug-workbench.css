@@ -1,0 +1,840 @@
+/* A debugger, not a landing page. Neutral surfaces; color denotes actual
+   execution state. The toolbar is the only permanent heading. */
+:root {
+  --guide-paper: #f6f7f9;
+  --guide-page: #fff;
+  --guide-wash: #ebedf5;
+  --guide-ink: #19202a;
+  --guide-muted: #536070;
+  --guide-rule: #d9dce2;
+  --guide-accent: #4354ae;
+  --guide-mast: #f6f7f9;
+  --guide-lime: #e2e8ff;
+  --guide-serif: var(--font-sans), sans-serif;
+}
+.dark {
+  --guide-paper: #1a1b1f;
+  --guide-page: #151619;
+  --guide-wash: #292c38;
+  --guide-ink: #eeeff2;
+  --guide-muted: #aeb1ba;
+  --guide-rule: #393b42;
+  --guide-accent: #b2bbff;
+  --guide-mast: #1a1b1f;
+  --guide-lime: #c6cbff;
+}
+.debug-workbench.lab-shell,
+.dark .debug-workbench.lab-shell {
+  --inspector-width: clamp(385px, 36vw, 835px);
+  --studio-text: var(--guide-ink);
+  --studio-muted: var(--guide-muted);
+  --studio-accent: var(--guide-accent);
+  --studio-base: var(--guide-paper);
+  --studio-panel: var(--guide-paper);
+  --studio-canvas: var(--guide-page);
+  --studio-wash: var(--guide-wash);
+  --studio-line: var(--guide-rule);
+  --nav-width: clamp(192px, 14vw, 235px);
+}
+.debug-workbench .debug-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  height: 48px;
+  min-height: 48px;
+  flex: none;
+  border: 0;
+  border-bottom: 1px solid var(--guide-rule);
+  background: var(--guide-paper);
+  color: var(--guide-ink);
+}
+.debug-workbench .debug-toolbar .studio-header-icon,
+.debug-workbench .debug-toolbar .field-context-toggle,
+.debug-workbench .debug-toolbar .studio-focus-mode {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--guide-muted);
+  margin: 0;
+  gap: 5px;
+  padding: 6px;
+  min-height: 32px;
+}
+.debug-workbench
+  .debug-toolbar
+  :is(.studio-header-icon, .field-context-toggle):hover,
+.debug-workbench .debug-toolbar .debug-lesson button:hover {
+  background: var(--guide-wash);
+  color: var(--guide-ink);
+}
+.debug-lesson {
+  min-width: 0;
+  margin: 0;
+  font: 650 clamp(15px, 1.08vw, 20px)/1.15 var(--font-sans);
+  letter-spacing: -0.02em;
+  color: var(--guide-ink);
+}
+.debug-lesson button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  padding: 5px 3px;
+  border-radius: 4px;
+}
+.debug-lesson button svg {
+  flex: none;
+  color: var(--guide-muted);
+}
+.debug-workbench .debug-toolbar .debug-scenario {
+  display: flex;
+  width: auto;
+  height: 32px;
+  min-height: 32px;
+  flex: 0 1 auto;
+  padding: 0 0 0 10px;
+  border: 0;
+  border-left: 1px solid var(--guide-rule);
+  background: transparent;
+}
+.debug-workbench .debug-toolbar .lab-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin-left: auto;
+}
+.debug-workbench .debug-toolbar .lab-action,
+.debug-workbench .lab-footer .studio-play {
+  background: var(--guide-ink);
+  color: var(--guide-page);
+  border: 0;
+  box-shadow: none;
+  border-radius: 4px;
+}
+.debug-workbench .debug-toolbar .lab-action {
+  min-height: 32px;
+  padding: 6px 10px;
+  font: 550 12px var(--font-sans);
+}
+.debug-workbench .debug-toolbar .lab-action:hover,
+.debug-workbench .lab-footer .studio-play:hover {
+  background: var(--guide-accent);
+  color: var(--guide-page);
+}
+.debug-workbench .studio-world .studio-primitive-title h2,
+.debug-workbench
+  :is(.studio-side, .studio-after, .studio-before, .studio-secondary)
+  .studio-primitive-title
+  h2 {
+  font: 620 clamp(15px, 1.13vw, 20px)/1.2 var(--font-sans);
+  letter-spacing: -0.022em;
+  color: var(--guide-ink);
+}
+.debug-workbench .studio-world .studio-primitive-title p {
+  font: 400 clamp(12px, 0.85vw, 15px)/1.4 var(--font-sans);
+  color: var(--guide-muted);
+  margin: 2px 0 0;
+}
+.debug-workbench .studio-world .studio-primitive-title {
+  margin: 0 0 6px;
+}
+.debug-workbench .studio-inspector {
+  padding: 10px clamp(13px, 1.35vw, 25px);
+  --debug-row-size: clamp(21px, 1.65vw, 32px);
+  font-size: clamp(13px, 0.89vw, 16px);
+}
+.debug-workbench .studio-inspector > .studio-rail-head {
+  order: 0;
+}
+.debug-workbench .studio-inspector > .field-reading-tools {
+  order: 1;
+  margin: 0 0 6px;
+  gap: 15px;
+  min-height: 31px;
+}
+.debug-workbench .studio-inspector .studio-eyebrow {
+  color: var(--guide-muted);
+  font: 550 12px var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.debug-workbench .studio-inspector .studio-inspector-count {
+  font: 500 12px var(--studio-mono);
+}
+.debug-workbench
+  .studio-inspector[data-reading="notes"]
+  > .studio-inspector-source {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0
+    clamp(
+      175px,
+      calc(var(--debug-code-lines, 15) * var(--debug-row-size) + 52px),
+      56%
+    );
+  min-height: 0;
+  margin: 0 0 8px;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.debug-workbench
+  .studio-inspector[data-reading="notes"]
+  > .studio-inspector-step {
+  order: 3;
+  flex: 0 0 clamp(144px, 20vh, 204px);
+  min-height: 0;
+  padding: 9px 0 5px;
+  border: 0;
+  border-top: 1px solid var(--guide-rule);
+}
+.debug-workbench
+  .studio-inspector[data-reading="notes"]
+  > .studio-inspector-invariant {
+  order: 4;
+  flex: none;
+  padding: 7px 0 9px;
+  border: 0;
+}
+.debug-workbench .studio-inspector-invariant .studio-section-heading h3 {
+  font: 620 12px var(--font-sans);
+  color: var(--guide-muted);
+}
+.debug-workbench .studio-inspector .studio-code-pane {
+  background: #202126 !important;
+  border-radius: 3px;
+  color: #e8e9ee;
+  font: 450 clamp(13px, 0.94vw, 18px)/1.52 var(--studio-mono);
+  padding-block: 3px;
+}
+.dark .debug-workbench .studio-inspector .studio-code-pane {
+  background: var(--guide-page) !important;
+}
+.debug-workbench .studio-inspector .studio-code-row {
+  min-height: var(--debug-row-size);
+  padding-block: 0;
+}
+.debug-workbench
+  .studio-inspector
+  .studio-code-row[aria-current="step"]
+  .studio-code-highlight {
+  background: #343951;
+  border: 0;
+  border-left: 3px solid #9faeff;
+  box-shadow: none;
+}
+.debug-workbench
+  .studio-inspector[data-reading="source"]
+  > .studio-inspector-source,
+.debug-workbench
+  .studio-inspector[data-reading="state"]
+  > .studio-inspector-state {
+  order: 2;
+  flex: 1 1 0;
+  max-height: none;
+}
+.debug-workbench .studio-inspector-step h2 {
+  font: 600 clamp(16px, 1.15vw, 22px)/1.28 var(--font-sans);
+  letter-spacing: -0.024em;
+}
+.debug-workbench
+  .studio-inspector[data-reading="notes"]
+  .studio-adjacent-steps {
+  order: 6;
+}
+.debug-workbench .debug-history {
+  display: none;
+}
+.debug-workbench .field-memory,
+.debug-workbench .field-instruction,
+.debug-workbench .lab-mobile-caption {
+  background: var(--guide-paper);
+  color: var(--guide-ink);
+}
+.debug-workbench .field-instruction {
+  border-top: 1px solid var(--guide-rule);
+  min-height: 35px;
+  height: 35px;
+  flex-basis: 35px;
+}
+.debug-workbench .lab-footer {
+  background: var(--guide-paper);
+  color: var(--guide-ink);
+  --studio-text: var(--guide-ink);
+  --studio-muted: var(--guide-muted);
+  --studio-accent: var(--guide-accent);
+  --studio-accent-ink: var(--guide-page);
+  --studio-wash: var(--guide-wash);
+  --studio-base: var(--guide-paper);
+  --studio-panel: var(--guide-paper);
+  --studio-line: var(--guide-rule);
+  border-top: 1px solid var(--guide-rule);
+  padding: 3px clamp(12px, 1.35vw, 23px) 5px;
+  gap: 0;
+}
+.debug-workbench .lab-footer .studio-transport-step {
+  border-color: transparent;
+  background: transparent;
+  color: var(--guide-ink);
+}
+.debug-workbench .lab-footer .studio-transport-next {
+  color: var(--guide-accent);
+}
+.debug-workbench
+  .lab-footer
+  :is(.studio-transport-step, .studio-transport-icon, .studio-play) {
+  min-height: 34px;
+  height: 34px;
+}
+.debug-workbench .field-line-marker,
+.debug-workbench .field-instruction code {
+  font-size: clamp(12px, 0.92vw, 17px);
+}
+.field-library .study-map-header,
+.field-dialog > [data-slot="dialog-header"] {
+  background: var(--guide-paper);
+  color: var(--guide-ink);
+  border-bottom: 1px solid var(--guide-rule);
+}
+.field-library
+  .study-map-header
+  :is(.study-map-kicker, .study-map-subtitle, .study-map-close),
+.field-dialog
+  > [data-slot="dialog-header"]
+  :is([data-slot="dialog-description"], button, .text-muted-foreground) {
+  color: var(--guide-muted);
+}
+.field-library .study-map-title,
+.field-dialog > [data-slot="dialog-header"] [data-slot="dialog-title"] {
+  font: 650 clamp(21px, 1.6vw, 27px)/1.15 var(--font-sans);
+  letter-spacing: -0.03em;
+  color: var(--guide-ink);
+}
+.field-library .study-map-sequence-heading .field-plate {
+  display: none;
+}
+.field-library .study-map-sequence-heading h3,
+.field-library .study-map-review h3,
+.field-library .study-map-checklist h3,
+.debug-workbench .lab-coach h2 {
+  font: 600 19px/1.2 var(--font-sans);
+  letter-spacing: -0.02em;
+}
+.field-index-number,
+.field-library .study-map-number {
+  font: 550 13px var(--studio-mono, monospace);
+}
+.field-index-copy strong {
+  font: 620 16px var(--font-sans);
+}
+@media (min-width: 801px) and (min-height: 860px) {
+  .debug-workbench .studio-inspector[data-reading="notes"] > .debug-history {
+    display: block;
+    order: 7;
+    min-height: 0;
+    overflow: auto;
+    height: min(154px, 15vh);
+    flex: 0 0 min(154px, 15vh);
+    max-height: min(154px, 15vh);
+  }
+  .debug-history h3 {
+    font: 600 12px var(--font-sans);
+    color: var(--guide-muted);
+    margin: 0 0 4px;
+  }
+  .debug-history ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+  }
+  .debug-history button {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    color: var(--guide-muted);
+    text-align: left;
+    padding: 4px 0;
+    background: none;
+    font: normal clamp(12px, 0.79vw, 15px)/1.33 var(--font-sans);
+    border: 0;
+  }
+  .debug-history button:hover {
+    color: var(--guide-ink);
+  }
+  .debug-history code {
+    font: 500 12px var(--studio-mono);
+    color: var(--guide-accent);
+    min-width: 30px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1199px) {
+  .debug-workbench.lab-shell,
+  .dark .debug-workbench.lab-shell {
+    --inspector-width: clamp(305px, 37vw, 405px);
+  }
+  .debug-workbench .debug-toolbar {
+    gap: 6px;
+  }
+  .debug-toolbar .studio-focus-mode span,
+  .debug-toolbar .debug-memory-control span {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .debug-workbench .debug-toolbar {
+    height: 45px;
+    min-height: 45px;
+    padding: 0 7px;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .debug-workbench .debug-toolbar .debug-lesson {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .debug-workbench .debug-toolbar .debug-lesson button {
+    gap: 3px;
+    line-height: 1.13;
+    padding: 4px;
+    max-height: 40px;
+    overflow: hidden;
+  }
+  .debug-workbench .debug-toolbar .lab-header-actions {
+    margin-left: 0;
+    gap: 0;
+  }
+  .debug-workbench .debug-toolbar .debug-scenario {
+    padding-left: 3px;
+    flex: none;
+  }
+  .debug-workbench .debug-toolbar .studio-case-label,
+  .debug-workbench .debug-toolbar .studio-approach,
+  .debug-workbench .debug-toolbar .studio-case-separator,
+  .debug-workbench .debug-toolbar .debug-memory-control,
+  .debug-workbench .debug-toolbar .studio-focus-mode {
+    display: none;
+  }
+  .debug-workbench .debug-toolbar .studio-case-picker {
+    max-width: 92px;
+    min-height: 37px;
+  }
+  .debug-workbench .debug-toolbar .studio-case-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .debug-workbench .debug-toolbar .lab-action {
+    height: 36px;
+    min-width: 36px;
+    padding: 6px;
+  }
+  .debug-workbench .debug-toolbar .lab-action span {
+    font-size: 0;
+  }
+  .debug-workbench .field-instruction {
+    flex-basis: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .debug-workbench .lab-mobile-nav {
+    min-height: 34px;
+    height: 34px;
+  }
+  .debug-workbench .lab-footer :is(.studio-transport-step, .studio-play) {
+    height: 43px;
+    min-height: 43px;
+  }
+  .debug-workbench .lab-mobile-caption {
+    min-height: 44px;
+    height: 44px;
+    flex-basis: 44px;
+  }
+  .debug-workbench
+    .studio-inspector[data-reading="notes"]
+    > .studio-inspector-source {
+    min-height: 90px;
+    max-height: 42%;
+  }
+}
+[data-slot="dialog-content"].debug-finder,
+.debug-finder[role="dialog"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: min(85dvh, 600px);
+  width: min(440px, calc(100vw - 24px));
+  max-width: 440px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d5d7dc;
+  border-radius: 12px;
+  background: #fff;
+  color: #25262a;
+  box-shadow: 0 12px 48px #10111435;
+  font-family: var(--font-sans), sans-serif;
+}
+.dark .debug-finder[role="dialog"] {
+  background: #222327;
+  color: #e8e8ed;
+  border-color: #404249;
+}
+.debug-find-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-bottom: 1px solid #8884;
+  flex: none;
+}
+.debug-find-head input {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  color: inherit;
+  outline: none;
+  border: none;
+  font: 500 16px/1.5 var(--font-sans);
+}
+.debug-find-head [data-slot="dialog-header-close"] {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.debug-find-head kbd {
+  display: none;
+}
+.debug-find-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 6px;
+}
+.debug-find-list h3 {
+  margin: 0;
+  padding: 9px 10px 2px;
+  color: #686b74;
+  font: 550 12px/1.3 var(--font-sans);
+}
+.dark .debug-find-list h3 {
+  color: #a7aab2;
+}
+.debug-find-list button,
+.debug-find-history button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 34px;
+  width: 100%;
+  border: 0;
+  border-radius: 5px;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font: 500 15px/1.27 var(--font-sans);
+}
+.debug-find-list button[aria-selected="true"],
+.debug-find-list button:hover,
+.debug-find-history button:hover {
+  background: #eeeff4;
+  color: #252738;
+}
+.dark .debug-find-list button[aria-selected="true"],
+.dark .debug-find-list button:hover,
+.dark .debug-find-history button:hover {
+  background: #34353d;
+  color: white;
+}
+.debug-find-list button span,
+.debug-find-history button b {
+  flex: 1;
+}
+.debug-find-list small,
+.debug-find-history button span {
+  font-size: 11px;
+  opacity: 0.72;
+}
+.debug-find-history,
+.debug-find-empty {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-top: 1px solid #8884;
+}
+.debug-find-history {
+  max-height: 150px;
+  overflow: auto;
+}
+.debug-find-history summary {
+  cursor: pointer;
+}
+.debug-find-history ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+@media (max-width: 800px) {
+  .debug-find-list button {
+    min-height: 41px;
+  }
+  .debug-finder[role="dialog"] {
+    max-height: 85dvh;
+  }
+  .debug-workbench .debug-lesson svg:first-child {
+    width: 13px;
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 801px) {
+  .debug-workbench.lab-shell[data-nav="false"] .lab-workspace {
+    grid-template-columns: minmax(0, 1fr) var(--inspector-width);
+  }
+  .debug-workbench.lab-shell[data-focus="true"] .lab-workspace {
+    grid-template-columns: minmax(0, 1fr) 0;
+  }
+}
+.debug-presets[role="dialog"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: min(86dvh, 650px);
+  max-width: 560px;
+  width: min(560px, calc(100vw - 24px));
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.debug-presets .debug-preset-content {
+  overflow: auto;
+  min-height: 0;
+  padding: 13px 18px;
+  display: grid;
+  gap: 12px;
+}
+.debug-presets .debug-preset-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.debug-preset-choices button,
+.debug-preset-reset {
+  height: 31px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  color: var(--guide-muted);
+  font: 500 13px var(--font-sans);
+  background: transparent;
+}
+.debug-preset-choices button[aria-pressed="true"],
+.debug-preset-choices button:hover,
+.debug-preset-reset:hover {
+  background: var(--guide-wash);
+  color: var(--guide-ink);
+}
+.debug-preset-content p {
+  margin: 0;
+  color: var(--guide-muted);
+  font: 400 14px/1.5 var(--font-sans);
+}
+.debug-preset-content pre,
+.debug-preset-content textarea {
+  max-height: 30dvh;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--guide-rule);
+  border-radius: 3px;
+  color: var(--guide-ink);
+  background: var(--guide-page);
+  font: 400 13px/1.45 var(--studio-mono, monospace);
+}
+.debug-preset-reset {
+  justify-self: start;
+}
+.debug-preset-label {
+  font-size: 13px;
+}
+.debug-preset-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--guide-rule);
+}
+.debug-workbench .studio-code-row[aria-current="step"] .studio-code-gutter {
+  background: #393b4a !important;
+  color: #dbe0ff !important;
+}
+.debug-rule summary {
+  cursor: pointer;
+  width: fit-content;
+  font: 550 13px/1.5 var(--font-sans);
+  color: var(--guide-muted);
+}
+.debug-workbench .studio-inspector .debug-rule p {
+  margin: 4px 0 0;
+}
+@media (min-width: 801px) {
+  .debug-workbench
+    .studio-inspector[data-reading="notes"]
+    > .studio-inspector-step {
+    flex: 0 0 clamp(206px, 24vh, 250px);
+  }
+  .debug-workbench
+    .studio-inspector[data-reading="notes"]
+    > .studio-inspector-source {
+    flex: 0 0
+      clamp(
+        170px,
+        calc(var(--debug-code-lines, 15) * var(--debug-row-size) + 52px),
+        49%
+      );
+  }
+  .debug-workbench
+    .studio-inspector[data-reading="notes"]
+    > .studio-inspector-invariant {
+    padding: 3px 0 4px;
+  }
+  .debug-workbench .studio-inspector-step .studio-inspector-step-label {
+    min-height: 20px;
+    margin-block: 0;
+  }
+  .debug-workbench .studio-inspector .studio-step-content {
+    padding-top: 2px;
+  }
+  .debug-workbench .studio-inspector-step .field-changes {
+    margin: 4px 0;
+    display: flex;
+    align-items: baseline;
+  }
+  .debug-workbench .studio-inspector-step .field-changes > div {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .debug-workbench .studio-step-more:not([hidden]) {
+    font-weight: 650;
+    color: var(--guide-accent);
+  }
+  .debug-workbench[data-focus="false"] .field-instruction {
+    display: none;
+  }
+}
+.debug-workbench .studio-code-row[aria-current="step"] .studio-code-number {
+  background: transparent !important;
+  color: #d9ddfa !important;
+}
+/* One semantic vocabulary across mechanisms: waiting is neutral, blue is
+   executing now, teal/green is reserved for a verified positive outcome. */
+.debug-workbench {
+  --debug-idle-fill: #f4f4f6;
+  --debug-idle-line: #aeb0b6;
+  --debug-idle-ink: #42444c;
+  --debug-now-fill: #e7ebfa;
+  --debug-now-line: #5667a5;
+  --debug-now-ink: #253568;
+}
+.dark .debug-workbench {
+  --debug-idle-fill: #24252a;
+  --debug-idle-line: #555760;
+  --debug-idle-ink: #d1d2d7;
+  --debug-now-fill: #343849;
+  --debug-now-line: #a5b0d7;
+  --debug-now-ink: #eef0fa;
+}
+.debug-workbench
+  .studio-spatial-shell:not([data-primitive-kind="call-tree"])
+  .studio-spatial-node:is(
+    [data-spatial-status="default"],
+    [data-spatial-status="dim"],
+    [data-spatial-status="waiting"],
+    [data-spatial-status="idle"],
+    [data-spatial-status="archived"]
+  ) {
+  --node-fill: var(--debug-idle-fill);
+  --node-stroke: var(--debug-idle-line);
+  --node-ink: var(--debug-idle-ink);
+  --node-accent: var(--guide-muted);
+}
+.debug-workbench
+  .studio-spatial-shell:not([data-primitive-kind="call-tree"])
+  .studio-spatial-node:is(
+    [data-spatial-status="current"],
+    [data-spatial-status="active"]
+  ) {
+  --node-fill: var(--debug-now-fill);
+  --node-stroke: var(--debug-now-line);
+  --node-ink: var(--debug-now-ink);
+  --node-accent: var(--debug-now-line);
+  box-shadow:
+    0 0 0 2px var(--guide-page),
+    0 0 0 3px var(--debug-now-line);
+}
+.debug-workbench .studio-spatial-label {
+  background: var(--guide-page);
+}
+.debug-workbench .studio-spatial-scene [data-edge-tone="active"] {
+  stroke: var(--debug-now-line);
+}
+.debug-workbench .studio-spatial-scene [data-edge-tone="default"] {
+  stroke: var(--debug-idle-line);
+}
+.debug-workbench
+  .studio-legend-dot:is(
+    [data-spatial-status="active"],
+    [data-spatial-status="current"]
+  ) {
+  background: var(--debug-now-line);
+  border-color: var(--debug-now-line);
+}
+.debug-workbench
+  :is(
+    .mechanism-cell,
+    .boundary-status,
+    .boundary-evidence,
+    .boundary-interval,
+    .boundary-legend,
+    .mechanism-legend-dot
+  )[data-highlight-tone="active"],
+.debug-workbench .studio-grid-state[data-grid-state="source"] {
+  background: var(--debug-now-fill);
+  color: var(--debug-now-ink);
+  border-color: var(--debug-now-line);
+}
+.debug-workbench
+  :is(
+    .mechanism-cell,
+    .boundary-status,
+    .boundary-interval,
+    .mechanism-legend-dot
+  ):is([data-highlight-tone="default"], [data-highlight-tone="dim"]),
+.debug-workbench
+  .studio-grid-state:is(
+    [data-grid-state="default"],
+    [data-grid-state="blocked"],
+    [data-grid-state="dim"],
+    [data-grid-state="open"]
+  ) {
+  background: var(--debug-idle-fill);
+  color: var(--debug-idle-ink);
+  border-color: var(--debug-idle-line);
+}
+.debug-workbench
+  .studio-inspector
+  .studio-code-row[aria-current="step"]
+  .studio-code-number {
+  background: #343951;
+  box-shadow: none;
+}

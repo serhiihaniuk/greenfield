@@ -43,6 +43,7 @@ async function measureAllFrames(page: Page) {
       ".studio-code-pane",
       ".studio-inspector-state",
       ".studio-adjacent-steps",
+      ".debug-history",
     ]
     const snapshot = () =>
       anchors.map((selector) => {
@@ -57,6 +58,13 @@ async function measureAllFrames(page: Page) {
       )
     await settle()
     const baseline = snapshot()
+    const shellAnchors = [".debug-toolbar", ".lab-footer", ".lab-workspace"]
+    const shellSnapshot = () =>
+      shellAnchors.map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect()
+        return box ? [box.x, box.y, box.width, box.height] : null
+      })
+    const shellBaseline = shellSnapshot()
     const violations: string[] = []
     let maxDrift = 0
     const count = Number(timeline.max) + 1
@@ -87,15 +95,33 @@ async function measureAllFrames(page: Page) {
             `Frame ${index}: ${anchors[position]} drifted ${drift.toFixed(2)}px`
           )
       })
+      shellSnapshot().forEach((current, position) => {
+        const previous = shellBaseline[position]
+        if (!current || !previous) {
+          violations.push(`Frame ${index}: ${shellAnchors[position]} missing`)
+          return
+        }
+        const drift = Math.max(
+          ...current.map((value, i) => Math.abs(value - previous[i]))
+        )
+        maxDrift = Math.max(maxDrift, drift)
+        if (drift > 1)
+          violations.push(
+            `Frame ${index}: ${shellAnchors[position]} drifted ${drift.toFixed(2)}px`
+          )
+      })
       const pane = inspector.querySelector<HTMLElement>(".studio-code-pane")!
       const active = pane.querySelector<HTMLElement>('[aria-current="step"]')!
       if (!active) violations.push(`Frame ${index}: no active source line`)
       else {
         const line = active.getBoundingClientRect()
         const port = pane.getBoundingClientRect()
+        const rail = inspector.getBoundingClientRect()
+        const top = Math.max(port.top, rail.top, 0)
+        const bottom = Math.min(port.bottom, rail.bottom, window.innerHeight)
         if (
-          line.top < port.top - 1 ||
-          line.top > port.bottom - Math.min(line.height, port.height) + 1
+          line.top < top - 1 ||
+          line.top > bottom - Math.min(line.height, bottom - top) + 1
         ) {
           violations.push(
             `Frame ${index}: active source line scrolled out of pane`
@@ -129,9 +155,24 @@ for (const viewport of viewports) {
       await expect(
         page.getByRole("button", { name: "Explain", exact: true })
       ).toHaveAttribute("aria-pressed", "true")
-      await expect(
-        page.getByRole("region", { name: "Current step", exact: true })
-      ).toBeVisible()
+      const step = page.getByRole("region", {
+        name: "Current step",
+        exact: true,
+      })
+      await expect(step).toBeVisible()
+      const toolbar = page.locator(".debug-toolbar")
+      expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(52)
+      if (viewport.width !== 390)
+        await expect(page.locator(".field-instruction")).toBeHidden()
+      const source = page.getByRole("region", {
+        name: "Source code",
+        exact: true,
+      })
+      const sourceBox = await source.boundingBox(),
+        stepBox = await step.boundingBox()
+      expect(
+        sourceBox && stepBox && sourceBox.y + sourceBox.height <= stepBox.y + 1
+      ).toBeTruthy()
       await expect(
         page.getByRole("region", { name: "Source listing" })
       ).toBeVisible()
@@ -259,6 +300,19 @@ test("long explanations and adjacent-step disclosure remain accessible without m
       })
     ).toBe(true)
   }
+  const invariant = page.locator(".debug-rule")
+  await expect(invariant.locator("summary")).toHaveText("Invariant")
+  await expect(invariant).not.toHaveAttribute("open", "")
+  await invariant.locator("summary").click()
+  const rule = invariant.locator("p")
+  await expect(rule).toBeVisible()
+  await expect(rule).toContainText(
+    "queue processes nodes in nondecreasing distance"
+  )
+  expect(await rule.evaluate((node) => getComputedStyle(node).maskImage)).toBe(
+    "none"
+  )
+  await invariant.locator("summary").click()
   const disclosure = page.locator(".studio-adjacent-steps summary")
   await disclosure.click()
   await expect(page.locator(".studio-adjacent-steps[open] dl")).toBeVisible()

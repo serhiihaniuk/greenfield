@@ -96,7 +96,7 @@ const cases = [
 // are intentionally excluded: the viewport of each scrollport is invariant.
 const anchors = [
   ".lab-header",
-  ".field-titleband",
+  ".debug-toolbar",
   ".lab-workspace",
   ".studio-case",
   ".studio-stage-scroll",
@@ -129,6 +129,7 @@ const anchors = [
   ".studio-code-pane",
   ".studio-inspector-state",
   ".studio-adjacent-steps",
+  ".debug-history",
   ".lab-mobile-caption",
   ".lab-footer",
   ".studio-scrub-row",
@@ -186,7 +187,7 @@ async function sweep(
       const frameIds = new Set<string>()
       const required = [
         ".lab-header",
-        ".field-titleband",
+        ".debug-toolbar",
         ".lab-workspace",
         ".lab-footer",
         ".studio-scrub-row",
@@ -196,7 +197,9 @@ async function sweep(
               ".studio-case",
               ".studio-world",
               ".studio-stage-scroll",
-              ".field-instruction",
+              ...(innerWidth <= 800
+                ? [".field-instruction"]
+                : [".studio-inspector-source", ".studio-code-pane"]),
             ]
           : mode === "context"
             ? [".studio-secondary"]
@@ -251,6 +254,30 @@ async function sweep(
             errors.push(
               `Source/step disagreement at step ${expectedIndex}: ${lineId} vs ${inspectorId} vs ${listingId}`
             )
+        }
+        const toolbar = document
+          .querySelector(".debug-toolbar")
+          ?.getBoundingClientRect()
+        if (!toolbar || toolbar.height > 52)
+          errors.push(`Merged toolbar exceeds 52px at step ${expectedIndex}`)
+        // In ordinary desktop Explain, the visible source listing is the
+        // current execution marker. The standalone strip is reserved for
+        // phone Trace/Focus, so it must not allocate redundant desktop height.
+        if (innerWidth > 800 && (mode === "trace" || mode === "memory")) {
+          const box = activeLine?.getBoundingClientRect()
+          const port = activeLine
+            ?.closest(".studio-code-pane")
+            ?.getBoundingClientRect()
+          if (
+            !box ||
+            !port ||
+            !box.height ||
+            box.top < port.top - 2 ||
+            box.bottom > port.bottom + 2 ||
+            box.top < -1 ||
+            box.bottom > innerHeight + 1
+          )
+            errors.push(`Current source row clipped at step ${expectedIndex}`)
         }
         for (const selector of required) {
           const box = document.querySelector(selector)?.getBoundingClientRect()
@@ -490,8 +517,8 @@ test("autoplay and pause hold the stage/transport anchors under normal motion", 
       ".studio-after",
       ".studio-spatial-scene",
       ".studio-inspector-source",
-      ".field-instruction",
-      ".field-titleband",
+      ".debug-toolbar",
+      ".studio-inspector-step",
       ".lab-footer",
     ]
     const ranges = Object.fromEntries(
