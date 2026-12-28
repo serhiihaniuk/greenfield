@@ -1119,3 +1119,20 @@ The correct architecture for this product is:
 One-sentence definition:
 
 **A verification-gated visualization system for when normal explanations fail.**
+
+## Field guide: an execution companion
+The lesson URL is a live figure, not another textbook. At the same verified
+frame the learner can read the working instruction, see the mechanism change,
+and compare the selected evidence with the prior frame. The compact notebook
+keeps the active, highlighted source in view by default. Full source, state,
+working memory and the syllabus can be opened without changing the trace.
+The overview of a call tree uses only current calls, with locations reserved by
+the existing verified-run topology; native-pixel Detailed calls remain available
+for dense inputs. Both cameras respond to the scrollport, never the drawing.
+No grade, causality or future value is inferred from visualization geometry.
+
+### Field guide / execution notebook
+
+The studio complements a textbook rather than replacing it. The default composition asks one question: what does this source instruction do to this pictured state? The main view binds its bottom line of executable TypeScript, mechanism, and marginal explanation to the **same verified frame**. On a phone the source instruction stays with the figure; the full listing remains one tab away. Paper, ink and a single teaching accent set the hierarchy without nested dashboard cards. The atlas and input library are supporting navigation, not a competing curriculum. Design reference: the public [Anthropic frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) guidance on contextual typography, distinctive composition and restrained visual choices. No external skill executable was installed.
+
+The step lens compares the current and preceding projected primitives only. It never simulates another solve, predicts a future call, or manufactures a change on a no-op. The first display affords the whole tree and a concrete compact memory readout; switch to Detailed calls to inspect full-size cards. Frames reserve positions against the run envelope, but hidden future nodes are never labeled or drawn. A geometry feedback regression with classic scrollbars must remain in the browser release suite.

@@ -1,3 +1,4 @@
+import "./features/interview-lab/field-guide.css"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -7,7 +8,7 @@ import { ThemeProvider } from "@/app/providers/theme-provider"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="dark" storageKey="greenfield-theme">
+    <ThemeProvider defaultTheme="system" storageKey="greenfield-theme">
       <App />
     </ThemeProvider>
   </StrictMode>

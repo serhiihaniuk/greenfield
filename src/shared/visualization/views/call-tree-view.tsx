@@ -1,3 +1,4 @@
+import { useState } from "react"
 import type { CallTreePrimitiveFrameState } from "@/entities/visualization/primitives"
 import { EdgeLayer } from "@/shared/visualization/edge-layer"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
@@ -30,6 +31,7 @@ export function CallTreeView({
   primitive: CallTreePrimitiveFrameState
 }) {
   const { ref, size } = useSpatialScene()
+  const [detail, setDetail] = useState(false)
   const envelope = useSpatialRunEnvelope(primitive.id)
   const geometry =
     envelope?.kind === "call-tree" ? envelope.nodes : primitive.data.nodes
@@ -40,20 +42,30 @@ export function CallTreeView({
     geometry.filter((node) => !parents.has(node.id)).length
   )
   const levels = Math.max(1, ...structure.nodes.map((node) => node.depth + 1))
-  const { nodeWidth, nodeHeight, levelGap } = sizeCallTreeNodes(
-    size,
-    leaves,
-    levels
-  )
+  // The atlas uses small, native-pixel call marks: argument, status and
+  // result rather than a full card in every branch. Allocate exact capacity
+  // from topology, not the set of calls visible in any individual frame.
+  const unit = layoutCallTree(geometry, { levelHeight: 1, siblingWidth: 1 })
+  const span = Math.max(0, ...unit.nodes.map((p) => p.x))
+  const widthBudget = Math.floor((size.width - 26) / Math.max(1, span + 1))
+  const heightBudget = Math.floor((size.height - 24) / levels)
+  const { nodeWidth, nodeHeight, levelGap } = detail
+    ? sizeCallTreeNodes(size, leaves, levels)
+    : {
+        nodeWidth: Math.max(26, Math.min(92, widthBudget - 7)),
+        nodeHeight: Math.max(24, Math.min(53, heightBudget - 7)),
+        levelGap: 7,
+      }
+  const compact = !detail && nodeWidth < 68
   const layout = layoutCallTree(geometry, {
     levelHeight: nodeHeight + levelGap,
-    siblingWidth: nodeWidth + 22,
+    siblingWidth: nodeWidth + (detail ? 22 : 7),
   })
   const diagram = fitSpatialPoints(
     layout.nodes,
     size,
     { width: nodeWidth, height: nodeHeight },
-    { paddingX: 18, paddingY: 18 }
+    { paddingX: detail ? 18 : 10, paddingY: detail ? 18 : 10 }
   )
   const byId = new Map(primitive.data.nodes.map((node) => [node.id, node]))
   // The run envelope reserves positions, not visible future objects.
@@ -80,8 +92,31 @@ export function CallTreeView({
 
   return (
     <PrimitiveShell primitive={primitive} className="studio-spatial-shell">
+      <div className="field-call-tools">
+        <span>
+          {primitive.data.nodes.length}{" "}
+          {primitive.data.nodes.length === 1 ? "call" : "calls"}
+        </span>
+        <div role="group" aria-label="Call tree scale">
+          <button
+            type="button"
+            aria-pressed={!detail}
+            onClick={() => setDetail(false)}
+          >
+            Whole tree
+          </button>
+          <button
+            type="button"
+            aria-pressed={detail}
+            onClick={() => setDetail(true)}
+          >
+            Detailed calls
+          </button>
+        </div>
+      </div>
       <div
         className="studio-spatial-scene"
+        data-call-view={detail ? "detail" : "overview"}
         data-testid={`${primitive.id}-canvas`}
         ref={ref}
       >
@@ -105,6 +140,8 @@ export function CallTreeView({
                 data-spatial-node={node.id}
                 data-spatial-status={node.status}
                 data-token-id={node.tokenId}
+                data-call-compact={compact}
+                title={`${node.label} · ${node.stateValue} · ${names[node.status]}${node.returnValue != null ? " · return " + node.returnValue : ""}`}
                 aria-label={`${node.label} ${node.stateValue}: ${names[node.status]}${node.returnValue ? `, return ${node.returnValue}` : ""}`}
                 style={{
                   left: positioned.x - nodeWidth / 2,
@@ -130,13 +167,19 @@ export function CallTreeView({
                 <span
                   className="studio-call-state"
                   style={{
-                    fontSize: Math.min(23, Math.round(nodeWidth / 8)),
+                    fontSize: detail
+                      ? Math.min(23, Math.round(nodeWidth / 8))
+                      : compact
+                        ? 12
+                        : 15,
                   }}
                 >
-                  {node.stateValue}
+                  {compact
+                    ? node.stateValue.replace(/^rem(?:aining)?\s+/i, "")
+                    : node.stateValue}
                 </span>
                 <div className="studio-call-result">
-                  {node.returnValue ? (
+                  {node.returnValue != null ? (
                     <span key={`${node.id}-${node.returnValue}`}>
                       return {node.returnValue}
                     </span>

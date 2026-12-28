@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { FieldPlate } from "./field-plate"
 import { ArrowRight, BookOpen, CornerDownRight, RotateCcw } from "lucide-react"
 
 import type { CatalogEntry } from "@/domains/lessons/catalog"
@@ -31,6 +33,7 @@ export function StudyMap({
   onChoose,
   progress,
 }: StudyMapProps) {
+  const [chapter, setChapter] = useState("all")
   const groups = buildStudySequences(entries)
   const ordered = groups.flatMap((group) => group.lessons)
   const review = ordered.filter(({ entry }) => {
@@ -48,7 +51,10 @@ export function StudyMap({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="study-map" showCloseButton={false}>
+      <DialogContent
+        className="study-map field-library"
+        showCloseButton={false}
+      >
         <header className="study-map-header">
           <div className="study-map-heading">
             <div className="study-map-kicker">
@@ -67,6 +73,30 @@ export function StudyMap({
           />
         </header>
 
+        <div
+          className="field-library-filter"
+          role="group"
+          aria-label="Filter by chapter"
+        >
+          <span>Chapters</span>
+          <button
+            type="button"
+            aria-pressed={chapter === "all"}
+            onClick={() => setChapter("all")}
+          >
+            All lessons
+          </button>
+          {groups.map((group, i) => (
+            <button
+              key={group.id}
+              type="button"
+              aria-pressed={chapter === group.id}
+              onClick={() => setChapter(group.id)}
+            >
+              {String(i + 1).padStart(2, "0")} · {group.title}
+            </button>
+          ))}
+        </div>
         <div className="study-map-body">
           <aside className="study-map-review" aria-label="Practice and review">
             <div className="study-map-kicker">Review notebook</div>
@@ -144,9 +174,11 @@ export function StudyMap({
               <section
                 key={group.id}
                 className="study-map-sequence"
+                hidden={chapter !== "all" && chapter !== group.id}
                 aria-labelledby={`study-map-${group.id}`}
               >
                 <div className="study-map-sequence-heading">
+                  <FieldPlate family={group.id} />
                   <span className="study-map-number" aria-hidden="true">
                     {String(index + 1).padStart(2, "0")}
                   </span>

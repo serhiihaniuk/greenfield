@@ -665,3 +665,9 @@ A primitive is not visually done until:
 - important state continuity is preserved across adjacent frames
 - composition role is defined
 - it still reads clearly in the main lesson shell
+
+In the lesson reader a call tree has two scales. Whole tree uses compact
+argument/result marks. Detailed calls uses larger native DOM faces that can
+scroll rather than shrink below legibility. The current frame, call identity,
+manual camera choice and step index remain independent. Working memory
+summaries display only actual stack frames and non-null memo entries.

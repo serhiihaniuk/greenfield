@@ -160,3 +160,40 @@ export function getPrompt(lessonId: string): string {
 export function getFieldNote(lessonId: string): FieldNote | undefined {
   return notes[lessonId]
 }
+
+/** Authored questions are prompts, not substitutes for projected runtime facts. */
+const questions: Record<string, string> = {
+  "maximum-depth": "What does one call return?",
+  "coin-change": "When can you reuse a smaller answer?",
+  "word-break": "Which word boundaries can you actually reach?",
+  "house-robber": "When is skipping a house the better choice?",
+  "tree-dfs-traversal": "Why push the right child first?",
+  "graph-bfs": "Which node leaves the queue next?",
+  "rotting-oranges": "Where does one minute end and the next begin?",
+  "binary-search": "Which half can you safely rule out?",
+  "heap-top-k": "Which value sets the cutoff?",
+  "sliding-window-maximum": "Which candidates are still worth keeping?",
+}
+export function getPlate(lessonId?: string) {
+  let index = 0
+  for (const [chapter, group] of sequences.entries()) {
+    for (const id of group.ids) {
+      index += 1
+      if (id === lessonId)
+        return {
+          family: group.id,
+          chapter: chapter + 1,
+          title: group.title,
+          folio: String(index).padStart(2, "0"),
+          question: questions[id],
+        }
+    }
+  }
+  return {
+    family: "other",
+    chapter: 0,
+    title: "Algorithm studies",
+    folio: "—",
+    question: "What changes at this step?",
+  }
+}

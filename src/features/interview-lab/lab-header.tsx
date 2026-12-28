@@ -8,7 +8,8 @@ import {
   PanelRightCloseIcon,
   PanelRightOpenIcon,
 } from "lucide-react"
-import { getPrompt } from "./field-notes"
+import { FieldPlate } from "./field-plate"
+import { getPlate, getPrompt } from "./field-notes"
 
 export type MobileView = "trace" | "source" | "context"
 
@@ -49,6 +50,7 @@ export function LabHeader({
   focusMode,
   onToggleFocus,
 }: Props) {
+  const plate = getPlate(lessonId)
   return (
     <>
       <header className="lab-header">
@@ -82,25 +84,9 @@ export function LabHeader({
           </button>
         </div>
 
-        <div className="lab-current">
-          <div className="studio-breadcrumb">
-            <span>Algorithm studio</span>
-            <span aria-hidden="true">/</span>
-            <span>{mechanism ?? "Walkthrough"}</span>
-          </div>
-          <div className="studio-title-row">
-            <h1>{title ?? "Opening trace…"}</h1>
-            {difficulty && (
-              <span
-                className="studio-difficulty"
-                data-difficulty={difficulty.toLowerCase()}
-              >
-                {difficulty}
-              </span>
-            )}
-          </div>
-        </div>
-
+        <span className="field-imprint">
+          An illustrated algorithm companion
+        </span>
         <div className="lab-header-actions">
           <button
             type="button"
@@ -119,7 +105,7 @@ export function LabHeader({
             ) : (
               <PanelRightCloseIcon size={19} />
             )}
-            <span>{focusMode ? "Restore" : "Focus"}</span>
+            <span>{focusMode ? "Restore notes" : "Figure only"}</span>
           </button>
           <button
             type="button"
@@ -151,12 +137,28 @@ export function LabHeader({
         </div>
       </header>
 
-      {lessonId && (
-        <div className="lab-brief">
-          <span className="lab-kicker">Problem</span>
-          <p>{getPrompt(lessonId)}</p>
+      <div className="field-titleband">
+        <div className="field-folio" aria-hidden="true">
+          <span>PLATE</span>
+          <strong>{plate.folio}</strong>
         </div>
-      )}
+        <div className="field-titles">
+          <div className="field-byline">
+            <span>{plate.title}</span>
+            <i aria-hidden="true">/</i>
+            <span>{mechanism ?? "Walkthrough"}</span>
+            {difficulty && (
+              <>
+                <i aria-hidden="true">/</i>
+                <span>{difficulty}</span>
+              </>
+            )}
+          </div>
+          <h1>{title ?? "Opening trace…"}</h1>
+          {lessonId && <p className="field-prompt">{getPrompt(lessonId)}</p>}
+        </div>
+        <FieldPlate family={plate.family} />
+      </div>
 
       <nav className="lab-mobile-nav" aria-label="Workspace view">
         <button

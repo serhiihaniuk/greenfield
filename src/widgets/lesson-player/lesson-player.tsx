@@ -246,7 +246,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   } = useLessonPlayerStore((state) => state)
 
   const [studyMapOpen, setStudyMapOpen] = useState(false)
-  const [curriculumVisible, setCurriculumVisible] = useState(true)
+  const [curriculumVisible, setCurriculumVisible] = useState(false)
   const [focusMode, setFocusMode] = useState(false)
   const [practiceTrace, setPracticeTrace] = useState<Frame[] | null>(null)
   const [mobileView, setMobileView] = useState<MobileView>("trace")
@@ -578,6 +578,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   }
 
   function chooseLesson(slug: string) {
+    setCurriculumVisible(false)
     setStudyMapOpen(false)
     setMobileView("trace")
     navigate("/lessons/" + slug)
@@ -655,7 +656,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     mobileView === "context" && !hasSecondaryStage ? "trace" : mobileView
   return (
     <main
-      className="lab-shell"
+      className="lab-shell field-guide"
       data-mobile-view={effectiveMobileView}
       data-nav={curriculumVisible && !practicing && !focusMode}
       data-focus={focusMode}
@@ -721,6 +722,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           secondary={secondaryPrimitives}
           inlineState={inlineState}
           selectedPrimitiveId={selectedPrimitiveId}
+          codePrimitive={codeTracePrimitive}
           caseControls={caseControls}
           practicing={practicing}
           verified={verification?.isValid === true}
@@ -732,6 +734,8 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           className="studio-reference"
         >
           <ExecutionInspector
+            key={(lesson?.id ?? "") + (effectiveMobileView === "source" ? ":source" : ":trace")}
+            initialReading={effectiveMobileView === "source" ? "source" : "notes"}
             lessonId={lesson?.id}
             frame={activeFrame}
             frameIndex={currentFrameIndex}
@@ -1178,7 +1182,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
 
       <Dialog open={hotkeysOpen} onOpenChange={setHotkeysOpen}>
         <DialogContent
-          className="flex max-h-[min(90vh,40rem)] flex-col overflow-hidden p-0 sm:max-w-lg"
+          className="field-dialog flex max-h-[min(90vh,40rem)] flex-col overflow-hidden p-0 sm:max-w-lg"
           showCloseButton={false}
         >
           <DialogHeader className="border-b border-border/30 px-4 py-4">
@@ -1186,8 +1190,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
               <div className="min-w-0 space-y-1">
                 <DialogTitle>Commands & Shortcuts</DialogTitle>
                 <DialogDescription>
-                  The command layer drives buttons, hotkeys, and the task
-                  palette from the same action registry.
+                  Keep your eyes on the trace. Use these keys to move through a run.
                 </DialogDescription>
               </div>
               <DialogHeaderClose srLabel="Close keyboard shortcuts" />

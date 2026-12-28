@@ -171,7 +171,7 @@ export function PresetStudioDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(80vh,40rem)] flex-col overflow-hidden p-0 sm:max-w-4xl"
+        className="field-dialog flex h-[min(80vh,40rem)] flex-col overflow-hidden p-0 sm:max-w-4xl"
         showCloseButton={false}
       >
         <DialogHeader className="border-b border-border/30 px-5 py-3">
