@@ -25,14 +25,13 @@ The app should feel like a focused study instrument, not a content website.
 
 On desktop, the default lesson experience should look like:
 
-- a compact top bar
-- one dominant central visualization surface
-- synchronized auxiliary panels only when they improve understanding
-- narration anchored close to the active step
-- code trace docked into the same surface as the visualization
-- a dedicated problem-selector modal for lesson discovery instead of a dense row of global selectors
-- a separate command palette path for shell and playback actions
-- dark theme, low chrome, and minimal wasted space
+- compact identity, problem statement and case/approach controls
+- a persistent, collapsible curriculum rail with actual local practice evidence
+- one dominant central visualization scene, with related execution objects docked by mechanism rather than centered as unrelated tiny panels
+- a right-hand execution inspector with the active step, invariant, synchronized source, and relevant state
+- a precise fixed transport with scrubbing, playback speed, and frame pin
+- optional Focus to expand the scene and a study map/problem selector for navigation
+- dark-first, light-accessible theme, low chrome, and minimal wasted space
 
 A learner opening a lesson should immediately understand:
 
@@ -592,7 +591,7 @@ Default desktop composition:
 
 - compact top utility bar
 - dominant central visualization stage that holds all learner-facing algorithm structures
-- a narrower support column for narration, code trace, compact code-state panels, and lightweight runtime status
+- a narrower right inspector for narration, code trace, compact code-state panels, and lightweight runtime status, plus a collapsible curriculum rail
 - short narration near the active flow
 - code trace docked beside, not inside, the main stage
 - almost no decorative whitespace that pushes meaning off-screen
@@ -627,7 +626,7 @@ This is the key rule:
 
 ### Role rules
 
-- `support` belongs in the support column, not the stage
+- `support` normally belongs in the inspector; the same scalar state may be placed under a standalone array to tighten the visual relationship, without changing its authored role
 - `primary`, `co-primary`, and `context` belong in the stage composition
 - `secondary` belongs in the auxiliary rail, not in the support column
 - a lesson may have more than one `co-primary` when the algorithm truly has multiple synchronized mechanisms
@@ -731,7 +730,7 @@ When choosing view weights for a lesson, ask these questions in order:
 4. Which remaining view only helps with orientation or reassurance?
 5. Which views are merely code-state mirrors and therefore belong in support?
 
-If a view only mirrors code values, keep it in `support`.
+If a view only mirrors code values, keep its authored role as `support` even when the studio's standalone array layout places it beside the diagram.
 If it explains the mechanism of the algorithm, it belongs in the stage.
 If it is a recursive call stack or memo table, it may use `secondary`.
 
@@ -854,11 +853,21 @@ Initial flagship interpretation:
 
 Each primitive declares `PrimitiveViewportSpec` in its lesson `project.ts`:
 
-- `role`: routes the primitive to a region — `"primary"`/`"co-primary"`/`"context"` → stage core, `"secondary"` → auxiliary rail, and `kind === "state"` or `"support"` → left support column.
+- `role`: routes the primitive to a region — `"primary"`/`"co-primary"`/`"context"` → stage core, `"secondary"` → auxiliary rail, and `kind === "state"` or `"support"` → inspector or inline standalone-array state.
 - `preferredWidth`: ideal width in px (900–980 stage-core, 280–420 auxiliary). Declared for every primitive in lesson data. Not yet consumed for dynamic column sizing but available for future use.
 - `minHeight`: minimum height constraint.
 
-The `splitPrimitives()` function in `lesson-player.tsx` reads `role` and `kind` to route primitives to regions. All stage-core views (co-primary, primary, context) render inside one unified flex column with `items-center` centering, stacking as a single cohesive group.
+The `splitPrimitives()` function in `lesson-player.tsx` reads `role` and `kind` to route primitives to regions. The Studio stage planner composes those primitives within one scene using a dominant world and compact mechanism-related side/before/after docks. Recursive execution aids keep their independent rail. Layout choices do not rewrite authored roles or data.
+
+A verified run fixes its presentation capacity at one viewport. The
+Studio stage reserves role-based companion docks and independent
+scrollports; the frame cannot resize its surrounding shell. Spatial
+renderers may consume a geometry-only run envelope built once from the
+verified frames (native topology and contemporaneous label extent). This
+is not another simulator: only the current frame contributes visible
+nodes, edges, statuses, markers and values. The envelope never exposes
+future algorithm evidence. Learner-chosen viewport, mode and input
+changes may recompute capacity. Playback/autoplay/scrubbing may not.
 
 Lesson authors should not hand-duplicate view roles across lesson metadata and projector code.
 Each approach should define one shared view-spec list that contains:
@@ -873,11 +882,19 @@ This avoids drift where a lesson claims one primary teaching surface in metadata
 
 Views fall into two categories that affect layout behavior:
 
-**Canvas views** (tree, call-tree, graph) — use absolute positioning on a computed-size div. They have intrinsic minimum widths (300–360px). They handle horizontal overflow internally via `overflow-x-auto`. These are listed in the `CANVAS_KINDS` set in `lesson-player.tsx`. Adding a new canvas-based kind requires adding it to this set.
+**Spatial views** (tree, call-tree, graph, grid) — compute native pixel
+geometry from their actual scene size; their local scrollports maintain
+readable geometry for dense inputs. These are listed in
+`SPATIAL_KINDS` in `studio-stage-model.ts`.
 
-**Flow views** (array, sequence, stack, queue, hash-map) — use CSS flex/grid with content-driven sizing. They compress naturally into narrow columns without breaking.
+**Flow views** (array, sequence, stack, queue, hash-map, state) — use
+container-responsive CSS flex/grid, large primary values and compact
+telemetry/docks. Unfit linear inputs scroll inside the primitive.
 
-When secondary views are present, the stage splits into a `ResizablePanelGroup` with the main unified column at 72–78% and the auxiliary rail at 22–28%. Expansive secondary views (canvas-based) get 28%, compact ones get 22%.
+The shell's responsive grid and stage model allocate room to the main
+world, existing companion primitives and true secondary aids. Focus and
+curriculum collapse change presentation only. Mobile tabs and scene
+jumps preserve the one current frame.
 
 ### Extending the system
 
@@ -886,7 +903,7 @@ Adding a new primitive kind:
 1. Define the view in `src/shared/visualization/views/` — own its cell sizing and internal overflow.
 2. Register in `PrimitiveRenderer` — add a case to the switch.
 3. Declare viewport hints in lesson `project.ts` — set `role`, `preferredWidth`, `minHeight`.
-4. If the view is canvas-based (absolute positioning, intrinsic min width) → add the kind to `CANVAS_KINDS` in `lesson-player.tsx`.
+4. If the view is spatial (native calculated geometry) → register its kind in `SPATIAL_KINDS` in `studio-stage-model.ts` and verify local overflow.
 5. No other layout changes needed. The stage composition adapts automatically.
 
 ## Workspace Structure

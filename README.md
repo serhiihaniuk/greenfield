@@ -1,4 +1,26 @@
-# Greenfield Workspace
+# Greenfield · Algorithm Studio
+
+A visual interview workbench: step through a verified algorithm, predict a real decision, then compare your reasoning with the state and exact line that executed.
+
+**First session:** open `/lessons/word-break` and trace the *Greedy Trap* preset. Can **abcd** be split using **abc**, **ab** and **cd**? Watch which prefix boundaries stay reachable. Choose **Predict** to make a decision before revealing it, and **Study map** to pick the next lesson or revisit a miss.
+
+- Ten interactive lessons across dynamic programming, traversal, and maintaining an invariant. Every lesson accepts custom input and uses the same verification gate as ordinary playback.
+- Predictions are derived from the active input, not preset answer keys. Some trivial runs (such as the empty string) have no meaningful prediction.
+- **Pin current step** bookmarks a frame for the exact lesson, approach and input. Results and preferences stay in this browser; no login, sync, network model or paid service.
+- Desktop Studio: navigate the curriculum, select a case, inspect the invariant and live source, vary playback speed, or use **Focus** to expand the mechanism. Source wraps long lines by default; toggle wrapping for horizontal inspection. Arrays expose real state deltas, trees dock their worklist/output, graph and grid use their queue, and recursion has an adjacent execution aid.
+- On a phone, switch between **Trace**, **Code & state**, and (where applicable) **Context**. Scene jump buttons reach the related visual docks without advancing the frame. The **Case** and input controls edit the example; **…** opens additional actions.
+
+## Run locally
+
+```sh
+npm ci
+npm run dev
+```
+
+Validation: `npm run test:unit`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm run test:e2e` (`npx playwright install chromium` first). Run `npm run smoke:build` after building to exercise all ten routes and author audit against the production output. Set `GREENFIELD_SCREENSHOTS` to an output directory for desktop and phone examples. An existing Chromium executable may be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+## Architecture and authoring
+
 
 This folder is the standalone workspace for the new algorithm visualization app.
 
@@ -19,4 +41,4 @@ Start here:
 - `plans/IMPLEMENTATION_PLAN.md` - execution plan for the rebuild
 
 This workspace is intended to stand on its own as the real project.
-Phase 0 through Phase 6 are complete: the docs are in place, the repo root contains the working Vite + `shadcn/ui` Base UI scaffold, the canonical lesson/runtime contract layer is implemented in code, one lesson runs end to end through the runtime player, the primitive foundation includes canonical array, state, stack, hash-map, tree, call-tree, code-trace, and narration renderers with shared edge/layout infrastructure, the verification layer blocks bad runtime output while locking the flagship binary-search flow to a checked-in JSON golden, and the shell now behaves like a compact visualization-first instrument across desktop and narrow mobile widths.
+Ten verified lessons share the same trace, projection, and playback system. Each can be explored at your own pace or practiced with prediction checkpoints; the author audit and golden fixtures guard the visual contract.

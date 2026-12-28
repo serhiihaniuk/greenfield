@@ -111,8 +111,7 @@ export function layoutTree(
     }
 
     const childXValues = children.map((c) => positions.get(c.id)!)
-    const center =
-      (Math.min(...childXValues) + Math.max(...childXValues)) / 2
+    const center = (Math.min(...childXValues) + Math.max(...childXValues)) / 2
     positions.set(node.id, center)
   }
 

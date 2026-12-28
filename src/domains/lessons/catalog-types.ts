@@ -27,6 +27,7 @@ export const mechanismSchema = z.enum([
   "monotonic-deque",
   "sliding-window",
   "rolling-dp",
+  "prefix-dp",
 ])
 
 export type Mechanism = z.infer<typeof mechanismSchema>

@@ -1,0 +1,121 @@
+import { expect, test, type Page } from "@playwright/test"
+
+async function readCamera(page: Page) {
+  return page
+    .locator(".studio-spatial-scene")
+    .first()
+    .evaluate((scene) => {
+      const port = scene.getBoundingClientRect()
+      const stage = document
+        .querySelector('[data-testid="stage-scroll-region"]')!
+        .getBoundingClientRect()
+      const visible = (box: DOMRect) =>
+        box.left >= Math.max(port.left, stage.left, 0) - 1 &&
+        box.right <= Math.min(port.right, stage.right, innerWidth) + 1 &&
+        box.top >= Math.max(port.top, stage.top, 0) - 1 &&
+        box.bottom <= Math.min(port.bottom, stage.bottom, innerHeight) + 1
+      const items = [
+        ...scene.querySelectorAll(
+          "[data-spatial-node],[data-spatial-grid-cell],.studio-spatial-label,.studio-spatial-token"
+        ),
+      ]
+      const hidden = items
+        .filter((node) => !visible(node.getBoundingClientRect()))
+        .map((node) => node.getAttribute("aria-label") ?? node.textContent)
+      const gridCollisions: string[] = []
+      for (const cell of scene.querySelectorAll("[data-spatial-grid-cell]")) {
+        const rows = [
+          ...cell.querySelectorAll(
+            ".studio-grid-value,.studio-grid-annotation,.studio-grid-token"
+          ),
+        ]
+        const boxes = rows.map((node) => node.getBoundingClientRect())
+        const face = cell.getBoundingClientRect()
+        for (let i = 0; i < boxes.length; i++) {
+          const a = boxes[i]
+          if (
+            a.top < face.top - 1 ||
+            a.bottom > face.bottom + 1 ||
+            a.left < face.left - 1 ||
+            a.right > face.right + 1
+          )
+            gridCollisions.push("row outside cell")
+          for (let j = i + 1; j < boxes.length; j++) {
+            const b = boxes[j]
+            if (
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 &&
+              Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+            )
+              gridCollisions.push("overlapping cell rows")
+          }
+        }
+      }
+      return {
+        width: scene.clientWidth,
+        height: scene.clientHeight,
+        scrollWidth: scene.scrollWidth,
+        scrollHeight: scene.scrollHeight,
+        documentWidth: document.documentElement.scrollWidth,
+        nodes: scene.querySelectorAll(
+          "[data-spatial-node],[data-spatial-grid-cell]"
+        ).length,
+        hidden,
+        gridCollisions,
+      }
+    })
+}
+
+for (const sample of [
+  { lesson: "tree-dfs-traversal", frame: 22, nodes: 6 },
+  { lesson: "graph-bfs", frame: 12, nodes: 6 },
+  { lesson: "heap-top-k", frame: 12, nodes: 3 },
+  { lesson: "rotting-oranges", frame: 10, nodes: 9 },
+]) {
+  test(`live 2560 to phone resize keeps ${sample.lesson} visible like a fresh phone`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    async function openStep() {
+      await page.goto(`/lessons/${sample.lesson}`)
+      await expect(page.locator(".studio-spatial-scene").first()).toBeVisible()
+      for (let frame = 0; frame < sample.frame; frame++)
+        await page
+          .getByRole("button", { name: "Next frame", exact: true })
+          .click()
+      await expect(page.getByLabel("Timeline", { exact: true })).toHaveValue(
+        String(sample.frame)
+      )
+    }
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await openStep()
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.setViewportSize({ width: 2560, height: 1440 })
+    await expect
+      .poll(async () => (await readCamera(page)).height)
+      .toBeGreaterThan(500)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect
+      .poll(async () => (await readCamera(page)).height)
+      .toBeLessThanOrEqual(340)
+    await expect.poll(async () => (await readCamera(page)).hidden).toEqual([])
+    await expect
+      .poll(async () => (await readCamera(page)).gridCollisions)
+      .toEqual([])
+    await page.waitForTimeout(250)
+    const resized = await readCamera(page)
+    expect(resized.nodes).toBe(sample.nodes)
+    expect(resized.hidden).toEqual([])
+    expect(resized.gridCollisions).toEqual([])
+    expect(resized.documentWidth).toBe(390)
+    expect(resized.scrollWidth).toBeLessThanOrEqual(resized.width + 1)
+    expect(resized.scrollHeight).toBeLessThanOrEqual(resized.height + 1)
+    await page.screenshot({ path: info.outputPath("resized.png") })
+
+    await openStep()
+    await expect.poll(async () => (await readCamera(page)).hidden).toEqual([])
+    await page.waitForTimeout(250)
+    const fresh = await readCamera(page)
+    expect(fresh).toEqual(resized)
+    await page.screenshot({ path: info.outputPath("fresh.png") })
+  })
+}

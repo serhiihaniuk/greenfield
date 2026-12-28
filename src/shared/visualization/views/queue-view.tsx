@@ -1,4 +1,6 @@
-import { AnimatePresence, LayoutGroup, motion } from "motion/react"
+import { trackStyle } from "./mechanism-sizing"
+import "./mechanism.css"
+import { LayoutGroup, motion } from "motion/react"
 
 import type { QueuePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type {
@@ -68,128 +70,139 @@ export function QueueView({
   )
 
   return (
-    <PrimitiveShell primitive={primitive}>
-      <div className="grid gap-1.5">
-        <div className="flex items-center justify-between text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-          <span>{primitive.data.frontLabel ?? "front"}</span>
-          <span>{primitive.data.backLabel ?? "back"}</span>
-        </div>
-        <div className="overflow-x-auto overflow-y-clip pb-1">
+    <PrimitiveShell primitive={primitive} className="linear-primitive">
+      <div className="linear-queue-body">
+        <div className="mechanism-scroll">
           <LayoutGroup id={`${primitive.id}-queue`}>
             <div
               ref={rootRef}
-              className="relative flex min-h-[5.5rem] min-w-max items-start gap-2 px-5 pt-14 pb-6"
+              className="mechanism-track"
+              data-track-kind="queue"
+              data-wide-labels={primitive.data.items.some(
+                (item) => item.label.length > 3
+              )}
+              data-has-pointers={Boolean(pointers.length)}
+              data-has-annotations={primitive.data.items.some((item) =>
+                Boolean(item.annotation)
+              )}
+              style={trackStyle(primitive.data.items.length)}
             >
               <PointerLayer
                 pointers={pointers}
                 anchors={anchors}
                 scopeId={primitive.id}
               />
-              <AnimatePresence initial={false}>
-                {primitive.data.items.length === 0 ? (
-                  <motion.div
-                    key="__empty__"
-                    initial={animateTravel ? { opacity: 0 } : false}
-                    animate={{ opacity: 1 }}
-                    exit={animateTravel ? { opacity: 0 } : { opacity: 0 }}
-                    transition={transitions.shell}
-                    className="rounded-lg border border-dashed border-border/60 bg-muted/10 px-3 py-2 text-sm text-muted-foreground"
-                  >
-                    Queue is empty
-                  </motion.div>
-                ) : (
-                  primitive.data.items.map((item) => {
-                    const highlight = highlightMap.get(item.id)
+              {primitive.data.items.length === 0 ? (
+                <div className="mechanism-empty" data-testid="queue-empty">
+                  Queue is empty
+                </div>
+              ) : (
+                primitive.data.items.map((item, index) => {
+                  const isFront = index === 0
+                  const isBack = index === primitive.data.items.length - 1
+                  const queuePosition =
+                    isFront && isBack
+                      ? "both"
+                      : isFront
+                        ? "front"
+                        : isBack
+                          ? "back"
+                          : "middle"
+                  const highlight = highlightMap.get(item.id)
+                  const endpointAnnotation =
+                    (isFront &&
+                      item.annotation?.toLowerCase() ===
+                        (primitive.data.frontLabel ?? "front").toLowerCase()) ||
+                    (isBack &&
+                      item.annotation?.toLowerCase() ===
+                        (primitive.data.backLabel ?? "back").toLowerCase())
 
-                    return (
+                  return (
+                    <motion.div
+                      key={item.id}
+                      layout={animateTravel ? "position" : false}
+                      initial={false}
+                      data-queue-item-id={item.id}
+                      data-queue-position={queuePosition}
+                      transition={
+                        item.status === "active"
+                          ? transitions.pointer
+                          : transitions.layout
+                      }
+                      ref={registerTarget(item.id)}
+                      className="mechanism-slot"
+                    >
                       <motion.div
-                        key={item.id}
-                        layout={animateTravel}
-                        layoutId={
+                        transition={transitions.highlight}
+                        animate={
                           animateTravel
-                            ? `queue-item-${item.id}`
+                            ? {
+                                scale:
+                                  highlight?.emphasis === "strong" ? 1.06 : 1,
+                              }
                             : undefined
                         }
-                        initial={
-                          animateTravel
-                            ? {
-                                opacity: 0,
-                                x: 14,
-                                scale: 0.96,
-                                filter: "blur(3px)",
-                              }
-                            : false
-                        }
-                        animate={{
-                          opacity: 1,
-                          x: 0,
-                          scale: 1,
-                          filter: "blur(0px)",
-                        }}
-                        exit={
-                          animateTravel
-                            ? {
-                                opacity: 0,
-                                x: -14,
-                                scale: 0.96,
-                                filter: "blur(3px)",
-                              }
-                            : { opacity: 0 }
-                        }
-                        transition={
-                          item.status === "active"
-                            ? transitions.pointer
-                            : transitions.layout
-                        }
-                        ref={registerTarget(item.id)}
-                        className="flex w-12 shrink-0 flex-col items-center gap-1.5"
+                        className={cn(
+                          "mechanism-cell",
+                          "transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out",
+                          highlight
+                            ? highlightToneClasses[highlight.tone]
+                            : highlightToneClasses.default,
+                          highlight?.emphasis
+                            ? emphasisClasses[highlight.emphasis]
+                            : emphasisClasses.normal
+                        )}
+                        data-highlight-tone={highlight?.tone ?? "default"}
                       >
-                        <motion.div
-                          transition={transitions.highlight}
-                          animate={
-                            animateTravel
-                              ? {
-                                  scale:
-                                    highlight?.emphasis === "strong"
-                                      ? 1.06
-                                      : 1,
-                                }
-                              : undefined
-                          }
-                          className={cn(
-                            "flex size-12 flex-col items-center justify-center rounded-xl border font-mono",
-                            "transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out",
-                            highlight
-                              ? highlightToneClasses[highlight.tone]
-                              : highlightToneClasses.default,
-                            highlight?.emphasis
-                              ? emphasisClasses[highlight.emphasis]
-                              : emphasisClasses.normal
-                          )}
-                          data-highlight-tone={
-                            highlight?.tone ?? "default"
+                        <span
+                          className="mechanism-value"
+                          title={String(item.label)}
+                          tabIndex={
+                            String(item.label).length > 5 ? 0 : undefined
                           }
                         >
-                          <span className="text-sm leading-none font-semibold">
-                            {item.label}
+                          {item.label}
+                        </span>
+                        {item.detail ? (
+                          <span
+                            className="mechanism-detail"
+                            title={item.detail}
+                          >
+                            {item.detail}
                           </span>
-                          {item.detail ? (
-                            <span className="mt-1 text-center text-[10px] leading-none text-muted-foreground">
-                              {item.detail}
-                            </span>
-                          ) : null}
-                        </motion.div>
-
-                        {item.annotation ? (
-                          <div className="font-mono text-[10px] leading-none text-muted-foreground">
-                            {item.annotation}
-                          </div>
                         ) : null}
                       </motion.div>
-                    )
-                  })
-                )}
-              </AnimatePresence>
+
+                      <div
+                        className="mechanism-queue-position"
+                        aria-label={
+                          queuePosition === "both"
+                            ? "Front and back"
+                            : queuePosition === "middle"
+                              ? undefined
+                              : queuePosition
+                        }
+                      >
+                        {isFront && (
+                          <span data-queue-end="front">
+                            {primitive.data.frontLabel ?? "front"}
+                          </span>
+                        )}
+                        {isBack && (
+                          <span data-queue-end="back">
+                            {primitive.data.backLabel ?? "back"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mechanism-queue-annotation">
+                        {item.annotation && !endpointAnnotation
+                          ? item.annotation
+                          : null}
+                      </div>
+                    </motion.div>
+                  )
+                })
+              )}
             </div>
           </LayoutGroup>
         </div>

@@ -116,6 +116,32 @@ Phase 7 author-mode foundation is complete.
 Phase 8 flagship lesson expansion is complete.
 Phase 9 hardening is now active.
 
+**Interview Lab update.** Ten verified lessons are registered, including Rotting Oranges and Word Break. The optional Study map, prediction drill, and per-input frame pins sit above the canonical player; they do not introduce a parallel simulator. Progress is lesson-local browser data, never a certification. Word Break's prefix-state decisions are independently verified and have dedicated goldens. See the README for a concrete first session.
+
+**Studio overhaul.** The learning workspace now uses a persistent collapsible
+curriculum, explicit case controls, dominant mechanism-specific scene,
+responsive right execution inspector and fixed transport. Replaced the small
+center-stacked panels with native responsive spatial geometry and compact
+companion docks across all ten lessons. Preserved verified trace, projection,
+goldens and exact-input pins. Standalone array state and adjacent scalar value
+changes are integrated into the scene; a source wrap control and phone scene
+jumps keep evidence accessible. See canonical primitive and runtime specs
+for the new composition contract. Earlier Phase 9 bullets below are
+historical implementation milestones, not the current layout.
+
+
+**Stable Studio playback.** Follow-up visual QA exposed intrinsic-height
+reflow: queue/output changes resized spatial cameras, and narration length
+moved code and state sections. The Studio now owns responsive, frame-stable
+companion docks, fixed inspector sections and local scrollports. Spatial
+geometry has a verified-run capacity envelope without future data display;
+stationary node faces use native pixel positions without transforms. The
+chrome is simplified to quieter neutral surfaces, clear text hierarchy,
+and semantic rather than decorative outlines. Browser geometry regressions
+cover all ten lessons, every authored preset, and custom inputs on desktop
+and phone through complete traces, with additional autoplay and paused
+movement checks. This is separate from semantic verification and goldens.
+
 Completed so far:
 
 - greenfield workspace created
@@ -197,14 +223,14 @@ Completed so far:
 
 Continue Phase 9 from the plan:
 
-1. start the hardening pass now that all eight flagship lesson families are implemented and verified
+1. continue the hardening pass across the ten registered, verified lessons, including the first grid traversal (Rotting Oranges) and prefix DP (Word Break); keep the study map, prediction drill, and boundary-track geometry in regression coverage
 2. prioritize visual QA, viewport QA, and custom-input QA across the expanded lesson set before adding more breadth
-3. retune dense lesson stage composition now that execution visuals share the stage while code-state panels stay beside code
+3. continue dense input geometry and legibility QA with the new mechanism-specific Studio layouts and source wrapping
 4. audit all flagship lessons against the new pedagogical stage roles so the shell can stop treating mechanism views as generic side panels
 5. continue expanding cross-view execution tokens from the first array pilots into recursion, then into later code-trace rendering once the token contract feels stable
 6. continue the remaining visual hardening pass across flagship lessons now that the non-visual shell audit is complete
 7. broaden the new problem-selector catalog once more lessons exist, while keeping the route slug as the only lesson-selection source of truth
-8. ship the first `grid-traversal` flagship lessons, starting with Rotting Oranges and then Number of Islands, so matrix-based graph problems have a real stage-core board primitive instead of ad hoc visuals
+8. extend the verified `grid-traversal` family next with Number of Islands, reusing Rotting Oranges' stage-core board rather than adding ad hoc visuals; prefer further algorithm breadth only after the hardening pass
 
 ## Canonical Files
 

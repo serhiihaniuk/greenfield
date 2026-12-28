@@ -73,6 +73,95 @@ The player must support:
 - changing approach invalidates current trace and frames and rebuilds them
 - changing input rebuilds parsed input, trace, frames, and verification
 
+## Optional prediction practice
+
+Prediction is an optional learning layer over the existing verified runtime,
+not an alternative simulator or projection mode. Normal playback and the
+author audit are unchanged.
+
+- Derive checkpoint prompts, answers, and explanations deterministically from
+  recognized semantic events, their payloads/snapshots and projected
+  `sourceEventId` references for the actual input. Do not prescribe preset
+  answers or invent questions when the trace has no appropriate event.
+- A checkpoint specifies a before-frame, an after-frame, distinct choices,
+  one unambiguous answer and a compact explanation. Every offered checkpoint
+  must point to a later verified evidence frame; the before-frame must not
+  announce the answer. Where necessary use an earlier explicit event instead
+  of the immediately previous frame. Equal or competing valid outcomes must
+  be represented accurately rather than forced into a false distinction.
+- Select a small, ordered, non-overlapping set (currently at most four), with
+  distinct concepts preferred. Some valid runs can have no checkpoint.
+  Verify checkpoint frame relationships, answer semantics and important
+  counterexamples with deterministic tests.
+- Entering practice pauses playback and scrubs to the first before-frame.
+  An answer scrubs the same player to its evidence frame; the learner sees
+  the actual visual and code state plus feedback. Advancing jumps to the
+  next question. These explicit scrub actions do not alter the underlying
+  frames or the One Visual Change requirement. Ordinary playback controls
+  and shortcuts are suspended during the drill.
+- Changing input or approach replaces the verified frame collection and
+  invalidates the active drill. Exiting returns to ordinary playback; the
+  study map is navigation and local evidence, not a second runtime.
+- Score a completed first-pass round once when the learner reaches results.
+  Partial runs are not saved. Reviewing missed decisions uses their original
+  checkpoints and does not create another scored run.
+
+## Studio workspace controls
+
+The curriculum and study map navigate using the same canonical lesson
+route. Case/approach controls rebuild the verified runtime. The transport
+keeps playback speed, pin and exact frame scrubbing visible. Focus and
+curriculum collapse resize the same scene; source wrapping, mobile tabs
+and scene-local jumps change presentation only, not the active frame.
+
+The inspector's current action, code line and invariant remain attached
+to the current verified frame. Source wrapping is the default, with a
+readable unwrapped alternative; the active row stays vertically in view.
+A clearly labeled adjacent-step history may inspect previous/following
+frames from the same trace; future evidence is hidden during prediction.
+Standalone array scalar deltas compare previous and current projected
+values by primitive and field identity only, not by running algorithm
+logic in the renderer.
+
+### Stable playback geometry
+
+For one verified run at a fixed viewport and workspace mode, stepping,
+scrubbing, autoplay, and prediction reveals must preserve the physical
+stage, spatial camera, companion dock, inspector sections, code pane, and
+transport geometry. Changing a queue from many entries to one or zero,
+a narration clause/annotation appearing, a longer scalar, or a call
+return must not resize an adjacent pane. Fixed responsive slots own their
+scrolling; long content remains keyboard/touch accessible. The current
+explanation has a local scroll affordance, and adjacent-step details are
+an intentional overlay rather than a layout expansion. Phone captions
+and the practice strip reserve their space for the entire interaction.
+
+The verified run may establish **geometry-only capacity** once (spatial
+topology and maximum contemporaneous label extents). Do not use it as an
+alternate projection: only current-frame nodes, edges, values, evidence,
+status and markers may be rendered, including in prediction mode. Dense
+worlds pan locally to reveal the active semantic object, which does not
+move any surrounding section. Viewport resize, selecting a new input,
+user-controlled focus/collapse, and opening another workspace mode are
+intentional layout transitions, not incidental playback motion.
+
+Classic scrollbars can change both measured camera axes. Quantize the
+ResizeObserver content box **downward** to whole CSS pixels, and floor all
+constrained per-node/cell budgets before multiplying across levels or
+rows. Rounding a fitting diagram upward can create an artificial scrollbar,
+shrink the observed area, and alternate the two layouts on every animation
+frame even while playback is paused. The observer publishes only changed
+sizes; a captured viewport must not depend on permanent scrollbars or hide
+real overflowing contents. Regressions include classic non-overlay scrollbars,
+scaled desktop pixels, fractional camera boundaries and actual paused runs.
+
+The browser regression contract checks complete preset and custom traces
+across desktop and phone sizes with a 1.5 CSS-pixel maximum anchored-region
+drift; spatial tests also check world-local node positions and drawing
+bounds. Paused frames must have no continuing camera or node animation,
+retained duplicate faces, or layout oscillation. The tests sample regular
+motion, reduced motion, actual autoplay, and settled paused frames.
+
 ## Motion Synchronization Rules
 
 Runtime motion must still obey frame determinism.
@@ -333,9 +422,27 @@ Persist locally:
 - recent custom input per lesson
 - playback speed preference
 
+Interview Lab additionally persists:
+
+- A per-lesson record of completed first-pass prediction runs and their last
+  and best scores. This is browser-local practice evidence, not a measure of
+  mastery, interview readiness or a certification; runs can use different
+  inputs and checkpoint counts.
+- One explicit frame pin per lesson, scoped to the approach, serialized
+  parsed input and frame count, with both its exact frame index and source
+  event id stored. Show a return-to-pin action only if that identity and
+  frame/event match the current verified run. A pin is not automatically
+  restored at startup and must not silently jump to a different scenario.
+
+Keep this data separate from player preferences. Malformed or unavailable
+browser storage must not block playback or practice; session-only changes may
+be lost on reload when storage is disabled. No account or synchronization is
+required.
+
 Do not persist:
 
-- current frame index across sessions for MVP
+- arbitrary current frame index across sessions (only the explicit pin above)
+- partial prediction rounds or transient review state
 - author mode enabled state
 
 ## Runtime Done Criteria

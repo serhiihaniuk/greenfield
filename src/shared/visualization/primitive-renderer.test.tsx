@@ -349,7 +349,7 @@ describe("PrimitiveRenderer", () => {
 
     expect(screen.getByText("Monotonic Deque")).toBeInTheDocument()
     expect(screen.getByText("Call Stack")).toBeInTheDocument()
-    expect(screen.getByText("Frontier")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Frontier" })).toBeInTheDocument()
     expect(screen.getByText("Memo")).toBeInTheDocument()
     expect(screen.getByText("Tree")).toBeInTheDocument()
     expect(screen.getByText("Graph")).toBeInTheDocument()

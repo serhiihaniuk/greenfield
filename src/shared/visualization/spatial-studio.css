@@ -1,0 +1,631 @@
+/* Native DOM geometry, never CSS-scaled text. */
+.studio-spatial-shell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0%;
+  width: 100%;
+}
+.studio-spatial-shell > header {
+  flex: 0 0 auto;
+}
+.studio-spatial-shell > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+}
+.studio-spatial-scene {
+  display: block;
+  position: relative;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 200px;
+  height: clamp(200px, 42vh, 500px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  contain: inline-size;
+}
+.studio-spatial-drawing {
+  position: relative;
+  flex: none;
+}
+.studio-spatial-node {
+  --node-fill: #1c2520;
+  --node-stroke: #526357;
+  --node-ink: #e9eee7;
+  --node-accent: #9daea1;
+  background: var(--node-fill);
+  border: 1px solid var(--node-stroke);
+  color: var(--node-ink);
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition:
+    background-color 140ms,
+    border-color 140ms,
+    color 140ms;
+  z-index: 1;
+}
+.studio-spatial-node[data-spatial-status="active"],
+.studio-spatial-node[data-spatial-status="current"] {
+  --node-fill: #293d24;
+  --node-stroke: #a9dd7b;
+  --node-accent: #a9dd7b;
+  --node-ink: #e9f8db;
+  border-width: 2px;
+  box-shadow: 0 0 0 4px #a9dd7b17;
+  z-index: 2;
+}
+.studio-spatial-node[data-spatial-status="done"],
+.studio-spatial-node[data-spatial-status="visited"],
+.studio-spatial-node[data-spatial-status="solved"] {
+  --node-fill: #1d3127;
+  --node-stroke: #50785e;
+  --node-accent: #9dcc9a;
+  --node-ink: #d7ecda;
+}
+.studio-spatial-node[data-spatial-status="found"] {
+  --node-fill: #293d24;
+  --node-stroke: #a9dd7b;
+  --node-accent: #a9dd7b;
+  --node-ink: #e9f8db;
+  border-width: 2px;
+}
+.studio-spatial-node[data-spatial-status="frontier"] {
+  --node-fill: #362d1b;
+  --node-stroke: #d6aa59;
+  --node-accent: #f0c77a;
+  --node-ink: #f8e9ca;
+}
+.studio-spatial-node[data-spatial-status="memo"] {
+  --node-fill: #2e293b;
+  --node-stroke: #9e8cbc;
+  --node-accent: #c4b4ec;
+  --node-ink: #e5dcfa;
+}
+.studio-spatial-node[data-spatial-status="base"] {
+  --node-fill: #1d3030;
+  --node-stroke: #649c92;
+  --node-accent: #97d8c8;
+  --node-ink: #dbf3ee;
+}
+.studio-spatial-node[data-spatial-status="dead"] {
+  --node-fill: #382723;
+  --node-stroke: #b86f5b;
+  --node-accent: #edac97;
+  --node-ink: #f8d7ce;
+}
+.studio-spatial-node[data-spatial-status="dim"],
+.studio-spatial-node[data-spatial-status="archived"] {
+  --node-fill: #19201c;
+  --node-stroke: #3b473e;
+  --node-accent: #8a9b91;
+  --node-ink: #9daea1;
+}
+.studio-spatial-label {
+  position: absolute;
+  white-space: nowrap;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--node-accent);
+  background: #141a17;
+  border-radius: 4px;
+  padding: 3px 5px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.studio-spatial-token {
+  position: absolute;
+  white-space: nowrap;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.studio-graph-node {
+  border-radius: 50%;
+}
+.studio-spatial-node.studio-call-node {
+  border-radius: 9px;
+  display: grid;
+  align-content: center;
+  justify-content: stretch;
+  gap: 5px;
+  padding: 9px 10px;
+}
+.studio-call-heading {
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  white-space: nowrap;
+}
+.studio-call-state {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.studio-call-result {
+  min-height: 12px;
+  color: var(--node-accent);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.studio-call-badge {
+  text-transform: uppercase;
+  color: var(--node-accent);
+  letter-spacing: 0.03em;
+}
+.studio-spatial-legend {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding: 6px 6px 2px;
+  color: #9daea1;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+.studio-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.studio-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #1c2520;
+  border: 1px solid #526357;
+}
+.studio-legend-dot[data-spatial-status="active"],
+.studio-legend-dot[data-spatial-status="found"],
+.studio-legend-dot[data-spatial-status="current"] {
+  background: #a9dd7b;
+  border-color: #a9dd7b;
+}
+.studio-legend-dot[data-spatial-status="done"],
+.studio-legend-dot[data-spatial-status="visited"],
+.studio-legend-dot[data-spatial-status="solved"] {
+  background: #50785e;
+  border-color: #9dcc9a;
+}
+.studio-legend-dot[data-spatial-status="frontier"] {
+  background: #362d1b;
+  border-color: #d6aa59;
+}
+.studio-legend-dot[data-spatial-status="memo"] {
+  background: #2e293b;
+  border-color: #c4b4ec;
+}
+.studio-legend-dot[data-spatial-status="dead"] {
+  background: #382723;
+  border-color: #edac97;
+}
+.studio-legend-dot[data-spatial-status="base"] {
+  background: #1d3030;
+  border-color: #97d8c8;
+}
+@media (max-width: 720px) {
+  .studio-spatial-scene {
+    min-height: 220px;
+    height: clamp(220px, 45vh, 390px);
+  }
+  .studio-spatial-legend {
+    gap: 0.25rem 0.7rem;
+    font-size: 10px;
+  }
+}
+.studio-spatial-scene [data-edge-tone="default"] {
+  stroke: #536258;
+}
+.studio-spatial-scene [data-edge-tone="active"] {
+  stroke: #a9dd7b;
+}
+.studio-spatial-scene [data-edge-tone="found"] {
+  stroke: #a9dd7b;
+}
+.studio-spatial-scene [data-edge-tone="done"] {
+  stroke: #6b9474;
+}
+.studio-spatial-scene [data-edge-tone="compare"] {
+  stroke: #d6aa59;
+}
+.studio-spatial-scene [data-edge-tone="candidate"] {
+  stroke: #d6aa59;
+}
+.studio-spatial-scene [data-edge-tone="error"] {
+  stroke: #edac97;
+}
+.studio-spatial-scene [data-edge-tone="memo"] {
+  stroke: #c4b4ec;
+}
+.studio-grid-body {
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.studio-grid-centering {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+}
+.studio-grid-cell {
+  --grid-fill: #1c2520;
+  --grid-line: #536258;
+  --grid-ink: #e9eee7;
+  background: var(--grid-fill);
+  border-color: var(--grid-line);
+  color: var(--grid-ink);
+}
+.studio-grid-state[data-grid-state="default"] {
+  background: #1c2520;
+  border-color: #536258;
+  color: #e9eee7;
+}
+.studio-grid-state[data-grid-state="blocked"],
+.studio-grid-state[data-grid-state="dim"] {
+  background: #19201c;
+  border-color: #364239;
+  color: #9daea1;
+}
+.studio-grid-state[data-grid-state="open"] {
+  background: #202e24;
+  border-color: #547661;
+  color: #d5ead9;
+}
+.studio-grid-state[data-grid-state="source"],
+.studio-grid-state[data-grid-state="done"] {
+  background: #2a3a22;
+  border-color: #8fbd69;
+  color: #e7f6d5;
+}
+.studio-grid-state[data-grid-state="visited"],
+.studio-grid-state[data-grid-state="region"] {
+  background: #1d3030;
+  border-color: #649c92;
+  color: #d5ece8;
+}
+.studio-grid-state[data-grid-state="frontier"] {
+  background: #362d1b;
+  border-color: #d6aa59;
+  color: #f8e9ca;
+}
+.studio-grid-state[data-grid-state="target"] {
+  background: #382723;
+  border-color: #b86f5b;
+  color: #f8d7ce;
+}
+.studio-grid-state[data-grid-state="path"] {
+  background: #2e293b;
+  border-color: #9e8cbc;
+  color: #e5dcfa;
+}
+
+.light .studio-spatial-node {
+  --node-fill: #e9eee7;
+  --node-stroke: #8a9b91;
+  --node-accent: #465e51;
+  --node-ink: #192a20;
+}
+.light .studio-spatial-node[data-spatial-status="active"],
+.light .studio-spatial-node[data-spatial-status="current"],
+.light .studio-spatial-node[data-spatial-status="found"] {
+  --node-fill: #d9ebcb;
+  --node-stroke: #527d37;
+  --node-accent: #365c22;
+  --node-ink: #223a17;
+}
+.light .studio-spatial-node[data-spatial-status="done"],
+.light .studio-spatial-node[data-spatial-status="visited"],
+.light .studio-spatial-node[data-spatial-status="solved"] {
+  --node-fill: #dcece0;
+  --node-stroke: #62916e;
+  --node-accent: #385e40;
+  --node-ink: #203b29;
+}
+.light .studio-spatial-node[data-spatial-status="frontier"] {
+  --node-fill: #f3e7d2;
+  --node-stroke: #986720;
+  --node-accent: #80520e;
+  --node-ink: #44300f;
+}
+.light .studio-spatial-node[data-spatial-status="memo"] {
+  --node-fill: #eee6f8;
+  --node-stroke: #9d83c1;
+  --node-accent: #684597;
+  --node-ink: #33224b;
+}
+.light .studio-spatial-node[data-spatial-status="base"] {
+  --node-fill: #e1eeec;
+  --node-stroke: #659c92;
+  --node-accent: #356a61;
+  --node-ink: #254e46;
+}
+.light .studio-spatial-node[data-spatial-status="dead"] {
+  --node-fill: #f8e6e1;
+  --node-stroke: #b86f5b;
+  --node-accent: #9b4533;
+  --node-ink: #542c23;
+}
+.light .studio-spatial-label {
+  background: var(--background);
+}
+.light .studio-spatial-legend {
+  color: var(--muted-foreground);
+}
+.light .studio-grid-state[data-grid-state="default"],
+.light .studio-grid-state[data-grid-state="blocked"],
+.light .studio-grid-state[data-grid-state="dim"] {
+  background: #ebf0eb;
+  border-color: #8a9b91;
+  color: #425849;
+}
+.light .studio-grid-state[data-grid-state="open"] {
+  background: #e2ecdf;
+  border-color: #547661;
+  color: #294e33;
+}
+.light .studio-grid-state[data-grid-state="source"],
+.light .studio-grid-state[data-grid-state="done"] {
+  background: #d9ebcb;
+  border-color: #527d37;
+  color: #223a17;
+}
+.light .studio-grid-state[data-grid-state="visited"],
+.light .studio-grid-state[data-grid-state="region"] {
+  background: #e1eeec;
+  border-color: #659c92;
+  color: #254e46;
+}
+.light .studio-grid-state[data-grid-state="frontier"] {
+  background: #f3e7d2;
+  border-color: #986720;
+  color: #44300f;
+}
+.light .studio-grid-state[data-grid-state="target"] {
+  background: #f8e6e1;
+  border-color: #b86f5b;
+  color: #542c23;
+}
+.light .studio-grid-state[data-grid-state="path"] {
+  background: #eee6f8;
+  border-color: #9d83c1;
+  color: #33224b;
+}
+.studio-world .studio-spatial-shell {
+  min-height: 0;
+  height: 100%;
+}
+.studio-world .studio-spatial-scene {
+  flex: 1 1 0%;
+  height: auto;
+  min-height: 180px;
+}
+@media (max-width: 720px) {
+  .studio-world .studio-spatial-scene {
+    min-height: 220px;
+  }
+}
+/* The projector explicitly labels a pending next node. Its active structural
+   status remains intact; an amber dashed outline distinguishes the cue. */
+.studio-spatial-node[data-spatial-cue="next"] {
+  --node-fill: #2e2a1e;
+  --node-stroke: #e2b765;
+  --node-accent: #f0c77a;
+  --node-ink: #f8e9ca;
+  border-style: dashed;
+  box-shadow: 0 0 0 3px #d6aa5917;
+}
+.studio-spatial-node[data-spatial-cue="next"] .studio-spatial-label {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.studio-legend-dot[data-spatial-cue="next"] {
+  background: #2e2a1e;
+  border-color: #e2b765;
+  border-style: dashed;
+}
+.light .studio-spatial-node[data-spatial-cue="next"] {
+  --node-fill: #f3e7d2;
+  --node-stroke: #986720;
+  --node-accent: #80520e;
+  --node-ink: #44300f;
+}
+@media (min-width: 1600px) {
+  .studio-spatial-label {
+    font-size: 13px;
+    padding: 3px 6px;
+  }
+  .studio-spatial-legend {
+    font-size: 12px;
+  }
+  .studio-call-heading,
+  .studio-call-result {
+    font-size: 12px;
+  }
+  .studio-grid-cell [data-slot="badge"] {
+    font-size: 12px;
+  }
+}
+@media (max-width: 720px) {
+  /* Deep recursion should scroll inside its own world, not push the active
+     call beyond the entire visible phone viewport. */
+  .studio-world
+    .studio-spatial-shell[data-primitive-kind="call-tree"]
+    .studio-spatial-scene {
+    max-height: clamp(240px, 42vh, 420px);
+  }
+}
+.studio-pan-hint {
+  margin-inline-start: auto;
+  color: var(--muted-foreground, #9daea1);
+  white-space: nowrap;
+}
+
+/* A phone camera must have a definite size independent of the preceding
+   desktop drawing. Otherwise an auto-height flex ancestor can repeatedly
+   re-measure the previous wide drawing as its new viewport. */
+@media (max-width: 800px) {
+  .studio-world .studio-spatial-shell {
+    height: auto;
+    min-height: 0;
+    flex: none;
+  }
+  .studio-world .studio-spatial-shell > [data-primitive-body] {
+    flex: none;
+    min-height: 0;
+  }
+  .studio-world .studio-spatial-scene {
+    --studio-phone-camera: clamp(276px, 36svh, 340px);
+    flex: 0 0 auto;
+    height: var(--studio-phone-camera);
+    min-height: var(--studio-phone-camera);
+    max-height: var(--studio-phone-camera);
+    contain: size layout;
+  }
+  .studio-world
+    .studio-spatial-shell[data-primitive-kind="call-tree"]
+    .studio-spatial-scene {
+    --studio-phone-camera: clamp(280px, 38svh, 340px);
+    max-height: var(--studio-phone-camera);
+  }
+  .studio-world
+    .studio-spatial-shell[data-primitive-kind="grid"]
+    .studio-spatial-scene {
+    --studio-phone-camera: clamp(246px, 31svh, 290px);
+  }
+}
+
+/* Grid values, annotations and execution-token badges are separate physical
+   rows. This works even on a compact 56px cell and avoids putting CURRENT
+   over the dequeue label. */
+.studio-grid-cell {
+  gap: 2px;
+  padding: 3px 1px;
+}
+.studio-grid-cell .studio-grid-annotation {
+  margin: 0;
+}
+.studio-grid-token {
+  position: relative;
+  flex: none;
+  line-height: 1;
+}
+.studio-grid-token > span {
+  font-size: 9px;
+  line-height: 1;
+  padding: 1px 3px;
+  white-space: nowrap;
+}
+@media (min-width: 1600px) {
+  .studio-grid-cell {
+    gap: 5px;
+  }
+  .studio-grid-token > span {
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+}
+.studio-grid-value-slot,
+.studio-grid-annotation-slot,
+.studio-grid-token-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+.studio-grid-token-slot {
+  height: 14px;
+}
+@media (min-width: 1600px) {
+  .studio-grid-token-slot {
+    height: 17px;
+  }
+}
+
+/* The legend is a single, independently scrollable line. A new status is
+   explanatory content, never a request for a taller or shorter camera. */
+.studio-spatial-legend {
+  flex: 0 0 32px;
+  height: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow: auto hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  padding: 3px 4px;
+  font-family: inherit;
+  gap: 12px;
+}
+.studio-legend-item {
+  flex: none;
+}
+.studio-spatial-scene {
+  overflow-anchor: none;
+}
+/* Structural node boundaries still depict the data structure; labels and
+   legends use typography instead of duplicate boxes. */
+.studio-spatial-label {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  letter-spacing: 0;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.light .studio-spatial-label {
+  background: transparent;
+}
+.studio-spatial-node[data-spatial-cue="next"] .studio-spatial-label,
+.studio-call-badge,
+.studio-spatial-token > span,
+.studio-grid-token > span {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.studio-spatial-token > span {
+  font-size: 11px;
+  font-weight: 650;
+}
+.studio-call-badge {
+  font-weight: 550;
+}
+.studio-legend-dot {
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+}
+.studio-grid-token > span {
+  padding: 0;
+}
+@media (min-width: 1600px) {
+  .studio-spatial-token > span {
+    font-size: 13px;
+  }
+}

@@ -1,3 +1,4 @@
+import { readSetting, writeSetting } from "@/shared/lib/browser-settings"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 
@@ -20,19 +21,23 @@ type PreferenceRecord = Record<string, PersistedLessonPreference>
 
 function readPreferences(): PreferenceRecord {
   try {
-    const raw = localStorage.getItem(PLAYER_PREFERENCES_KEY)
+    const raw = readSetting(PLAYER_PREFERENCES_KEY)
     if (!raw) {
       return {}
     }
 
-    return JSON.parse(raw) as PreferenceRecord
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {}
+    return Object.fromEntries(Object.entries(parsed).filter(([, value]) =>
+      value !== null && typeof value === "object" && !Array.isArray(value)
+    )) as PreferenceRecord
   } catch {
     return {}
   }
 }
 
 function writePreferences(preferences: PreferenceRecord) {
-  localStorage.setItem(PLAYER_PREFERENCES_KEY, JSON.stringify(preferences))
+  writeSetting(PLAYER_PREFERENCES_KEY, JSON.stringify(preferences))
 }
 
 function persistPreference(lessonId: string, preference: PersistedLessonPreference) {

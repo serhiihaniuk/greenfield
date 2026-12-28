@@ -1,14 +1,12 @@
-import { AnimatePresence, motion } from "motion/react"
+import "./mechanism.css"
+import { motion } from "motion/react"
 
 import type { StatePrimitiveFrameState } from "@/entities/visualization/primitives"
 import { cn } from "@/shared/lib/utils"
 import { useMotionContract } from "@/shared/motion/contract"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
 import { PrimitiveShell } from "@/shared/visualization/primitive-shell"
-import {
-  executionTokenRowClasses,
-  executionTokenTextClasses,
-} from "@/shared/visualization/semantic-tokens"
+import { executionTokenTextClasses } from "@/shared/visualization/semantic-tokens"
 
 export function StateView({
   primitive,
@@ -18,24 +16,22 @@ export function StateView({
   const { animateTravel, transitions } = useMotionContract()
 
   return (
-    <PrimitiveShell primitive={primitive}>
-      <div className="grid gap-2">
+    <PrimitiveShell primitive={primitive} className="telemetry-primitive">
+      <div className="telemetry-state">
         {primitive.data.values.map((entry) => (
           <motion.div
             key={entry.label}
-            layout={animateTravel}
-            transition={transitions.layout}
-            className={cn(
-              "rounded-lg border border-border/60 px-2.5 py-2 font-mono",
-              entry.tokenStyle && executionTokenRowClasses[entry.tokenStyle]
-            )}
+            className="telemetry-state-row"
             data-token-id={entry.tokenId}
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <span
+                title={entry.label}
+                tabIndex={entry.label.length > 10 ? 0 : undefined}
                 className={cn(
-                  "text-[10px] tracking-wider text-muted-foreground uppercase",
-                  entry.tokenStyle && executionTokenTextClasses[entry.tokenStyle]
+                  "telemetry-state-label",
+                  entry.tokenStyle &&
+                    executionTokenTextClasses[entry.tokenStyle]
                 )}
               >
                 {entry.tokenStyle ? (
@@ -49,30 +45,27 @@ export function StateView({
                 )}
               </span>
               <span
+                title={String(entry.value)}
+                tabIndex={String(entry.value).length > 5 ? 0 : undefined}
                 className={cn(
-                  "relative flex min-w-8 justify-end overflow-hidden text-base leading-none font-semibold text-foreground",
-                  entry.tokenStyle && executionTokenTextClasses[entry.tokenStyle]
+                  "telemetry-state-value relative text-foreground",
+                  entry.tokenStyle &&
+                    executionTokenTextClasses[entry.tokenStyle]
                 )}
               >
-                <AnimatePresence initial={false} mode="popLayout">
-                  <motion.span
-                    key={`${entry.label}-${String(entry.value)}`}
-                    initial={
-                      animateTravel
-                        ? { opacity: 0, y: 8, filter: "blur(2px)" }
-                        : false
-                    }
-                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={
-                      animateTravel
-                        ? { opacity: 0, y: -8, filter: "blur(2px)" }
-                        : { opacity: 0 }
-                    }
-                    transition={transitions.valueCommit}
-                  >
-                    {String(entry.value)}
-                  </motion.span>
-                </AnimatePresence>
+                <motion.span
+                  className="telemetry-state-current"
+                  key={`${entry.label}-${String(entry.value)}`}
+                  initial={
+                    animateTravel
+                      ? { opacity: 0, y: 8, filter: "blur(2px)" }
+                      : false
+                  }
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  transition={transitions.valueCommit}
+                >
+                  {String(entry.value)}
+                </motion.span>
               </span>
             </div>
           </motion.div>

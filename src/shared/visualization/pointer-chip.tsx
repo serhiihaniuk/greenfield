@@ -76,6 +76,9 @@ export function PointerChip({
   return (
     <motion.span
       layoutId={animateTravel ? `pointer-${memoryKey}` : undefined}
+      // Shell reflow moves the cells themselves. Animate travel only when
+      // the semantic target changes, never across a reflowing cell face.
+      layoutDependency={pointer.targetId}
       initial={
         animateTravel && !isMoving
           ? { opacity: 0, y: enterOffset, scale: 0.88 }
@@ -88,11 +91,15 @@ export function PointerChip({
           : { opacity: 0 }
       }
       transition={{
-        default: isMoving ? transitions.pointerTravel : transitions.pointerEnter,
+        default: isMoving
+          ? transitions.pointerTravel
+          : transitions.pointerEnter,
         opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
       }}
       transformTemplate={(_, generated) =>
-        `${getPointerTransform(pointer)} ${generated}`
+        generated && generated !== "none"
+          ? `${getPointerTransform(pointer)} ${generated}`
+          : getPointerTransform(pointer)
       }
       data-token-id={token.id}
       className={cn(
@@ -105,7 +112,7 @@ export function PointerChip({
     >
       {!pointsUp ? (
         <>
-          <span className="text-[10px] font-semibold uppercase">
+          <span className="text-[11px] font-semibold uppercase">
             {pointer.label}
           </span>
           <ArrowDownIcon className="size-4" strokeWidth={2.5} />
@@ -113,7 +120,7 @@ export function PointerChip({
       ) : (
         <>
           <ArrowDownIcon className="size-4 rotate-180" strokeWidth={2.5} />
-          <span className="text-[10px] font-semibold uppercase">
+          <span className="text-[11px] font-semibold uppercase">
             {pointer.label}
           </span>
         </>
