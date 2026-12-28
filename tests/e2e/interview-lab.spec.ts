@@ -78,7 +78,13 @@ test("exact-input frame pins resume a trace without overwriting existing player 
     page.getByRole("button", { name: "Predict", exact: true })
   ).toBeDisabled()
   await page.getByRole("button", { name: "Last frame", exact: true }).click()
-  await expect(page.getByTestId("support-column")).toContainText(/true/i)
+  await page
+    .getByTestId("reference-column")
+    .getByRole("button", { name: "State", exact: true })
+    .click()
+  const state = page.getByTestId("support-primitives-region")
+  await expect(state).toBeVisible()
+  await expect(state).toContainText(/true/i)
 })
 
 test("practice is available when browser storage is disabled", async ({
@@ -107,8 +113,18 @@ test("phone workspace keeps the visualization first and exposes source, presets 
     page.getByRole("heading", { name: "Prefix boundaries", exact: true })
   ).toBeVisible()
   await expect(page.getByTestId("reference-column")).toBeHidden()
+  await expect(
+    page.locator(".field-instruction [data-active-source]")
+  ).toBeVisible()
+  await expect(page.locator(".lab-mobile-caption")).toBeVisible()
   await page.getByRole("button", { name: "Code & state" }).click()
   await expect(page.getByTestId("reference-column")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Full source", exact: true })
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    page.getByRole("region", { name: "Source listing", exact: true })
+  ).toBeVisible()
   await page.getByRole("button", { name: "Trace", exact: true }).click()
   await page.getByRole("button", { name: "Workspace actions" }).click()
   await page.getByRole("option", { name: /Open custom input/i }).click()

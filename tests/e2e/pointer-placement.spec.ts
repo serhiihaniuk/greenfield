@@ -49,12 +49,28 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         .toBe(true)
       // Capture the first painted frame, not just the final animation state.
       const predict = page.getByRole("button", { name: "Predict", exact: true })
-      const before = await end.boundingBox()
       await predict.click()
       await expect(page.getByTestId("practice-coach")).toBeVisible()
       expect((await pointerGaps(page))[0].verticalError).toBeLessThan(2)
-      const after = await end.boundingBox()
-      expect(Math.abs(after!.y - before!.y)).toBeGreaterThan(10)
+      // The Fieldguide keeps practice from needlessly shifting the stage.
+      // Exercise actual geometry change by resizing the reading workspace,
+      // and keep the existing first-paint + settled anchor invariant.
+      const before = await end.boundingBox()
+      await page.setViewportSize({ width: 1920, height: 1080 })
+      await expect
+        .poll(async () => {
+          const after = await end.boundingBox()
+          return after
+            ? Math.hypot(after.x - before!.x, after.y - before!.y)
+            : 0
+        })
+        .toBeGreaterThan(10)
+      await expect
+        .poll(async () => {
+          const gaps = await pointerGaps(page)
+          return gaps.length > 0 && gaps.every((gap) => gap.verticalError < 2)
+        })
+        .toBe(true)
     })
 
     for (const lesson of ["word-break", "binary-search"]) {

@@ -29,6 +29,9 @@ async function spatialGeometry(page: Page) {
     .first()
     .evaluate((scene) => {
       const port = scene.getBoundingClientRect()
+      const stage = document
+        .querySelector('[data-testid="stage-scroll-region"]')!
+        .getBoundingClientRect()
       const drawing = scene.querySelector(".studio-spatial-drawing")!
       const bounds = drawing.getBoundingClientRect()
       const nodes = [
@@ -43,10 +46,10 @@ async function spatialGeometry(page: Page) {
           w: box.width,
           h: box.height,
           visible:
-            box.left >= port.left - 1 &&
-            box.right <= port.right + 1 &&
-            box.top >= port.top - 1 &&
-            box.bottom <= port.bottom + 1,
+            box.left >= Math.max(0, port.left, stage.left) - 1 &&
+            box.right <= Math.min(innerWidth, port.right, stage.right) + 1 &&
+            box.top >= Math.max(0, port.top, stage.top) - 1 &&
+            box.bottom <= Math.min(innerHeight, port.bottom, stage.bottom) + 1,
         }
       })
       return {
@@ -68,7 +71,7 @@ for (const viewport of [
   test(`spatial cameras and node coordinates stay anchored through full graph, heap and recursion traces at ${viewport.width}px`, async ({
     page,
   }, info) => {
-    test.setTimeout(180_000)
+    test.setTimeout(300_000)
     await page.setViewportSize(viewport)
     await page.emulateMedia({ reducedMotion: "reduce" })
     for (const lesson of [
@@ -80,189 +83,223 @@ for (const viewport of [
     ]) {
       await page.goto(`/lessons/${lesson}`)
       await expect(page.locator(".studio-spatial-scene").first()).toBeVisible()
-      // Let the first camera's ResizeObserver and source measurement settle.
-      await page.waitForTimeout(100)
-      const baseline = await spatialGeometry(page)
-      const last = Number(
-        await page.getByLabel("Timeline", { exact: true }).getAttribute("max")
-      )
-      const positions = new Map<string, number[]>()
-      let maxDrift = 0
-      for (let index = 0; index <= last; index++) {
-        if (index) await jump(page, index)
-        const current = await spatialGeometry(page)
-        const detail = `${lesson} frame ${index + 1}/${last + 1}`
-        for (const [i, value] of [
-          ...current.camera,
-          ...current.drawing,
-        ].entries()) {
-          const drift = Math.abs(
-            value - [...baseline.camera, ...baseline.drawing][i]
-          )
-          expect(
-            drift,
-            `${detail}: camera/drawing dimension ${i}`
-          ).toBeLessThanOrEqual(1.1)
-          maxDrift = Math.max(maxDrift, drift)
+      const recursive = lesson === "coin-change" || lesson === "maximum-depth"
+      const views = recursive ? ["overview", "detail"] : ["native"]
+      for (const view of views) {
+        if (view === "overview") {
+          await expect(
+            page.getByRole("button", { name: "Whole tree", exact: true })
+          ).toHaveAttribute("aria-pressed", "true")
+        } else if (view === "detail") {
+          await page
+            .getByRole("button", { name: "Detailed calls", exact: true })
+            .click()
+          await expect(
+            page.getByTestId("execution-tree-canvas")
+          ).toHaveAttribute("data-call-view", "detail")
         }
-        expect(current.viewBox, `${detail}: edge viewBox`).toBe(
-          baseline.viewBox
+        // Let the first camera's ResizeObserver and source measurement settle.
+        await page.waitForTimeout(100)
+        const baseline = await spatialGeometry(page)
+        const last = Number(
+          await page.getByLabel("Timeline", { exact: true }).getAttribute("max")
         )
-        for (const node of current.nodes) {
-          const values = [node.x, node.y, node.w, node.h]
-          if (!positions.has(node.id)) positions.set(node.id, values)
-          for (const [i, value] of values.entries()) {
-            const drift = Math.abs(value - positions.get(node.id)![i])
-            maxDrift = Math.max(maxDrift, drift)
+        const positions = new Map<string, number[]>()
+        let maxDrift = 0
+        for (let index = 0; index <= last; index++) {
+          if (index) await jump(page, index)
+          const current = await spatialGeometry(page)
+          const detail = `${lesson} ${view} frame ${index + 1}/${last + 1}`
+          for (const [i, value] of [
+            ...current.camera,
+            ...current.drawing,
+          ].entries()) {
+            const drift = Math.abs(
+              value - [...baseline.camera, ...baseline.drawing][i]
+            )
             expect(
               drift,
-              `${detail}: ${node.id} geometry ${i}`
+              `${detail}: camera/drawing dimension ${i}`
             ).toBeLessThanOrEqual(1.1)
+            maxDrift = Math.max(maxDrift, drift)
           }
-        }
-        const currentCall = current.nodes.find(
-          (node) => node.status === "current"
-        )
-        if (currentCall)
-          expect(
-            currentCall.visible,
-            `${detail}: active recursive call visible`
-          ).toBe(true)
-        if (lesson === "coin-change" || lesson === "maximum-depth")
-          expect(current.edgeCount, `${detail}: no invisible future edge`).toBe(
-            Math.max(0, current.nodes.length - 1)
+          expect(current.viewBox, `${detail}: edge viewBox`).toBe(
+            baseline.viewBox
           )
-        if (lesson === "graph-bfs" && [25, 27].includes(index))
-          await page.screenshot({
-            path: info.outputPath(`bfs-step-${index + 1}.png`),
-          })
+          for (const node of current.nodes) {
+            const values = [node.x, node.y, node.w, node.h]
+            if (!positions.has(node.id)) positions.set(node.id, values)
+            for (const [i, value] of values.entries()) {
+              const drift = Math.abs(value - positions.get(node.id)![i])
+              maxDrift = Math.max(maxDrift, drift)
+              expect(
+                drift,
+                `${detail}: ${node.id} geometry ${i}`
+              ).toBeLessThanOrEqual(1.1)
+            }
+          }
+          const currentCall = current.nodes.find(
+            (node) => node.status === "current"
+          )
+          if (currentCall)
+            expect(
+              currentCall.visible,
+              `${detail}: active recursive call visible`
+            ).toBe(true)
+          if (view === "overview")
+            expect(
+              current.nodes.every((node) => node.visible),
+              `${detail}: every visible call fits whole-tree overview`
+            ).toBe(true)
+          if (recursive)
+            expect(
+              current.edgeCount,
+              `${detail}: no invisible future edge`
+            ).toBe(Math.max(0, current.nodes.length - 1))
+          if (lesson === "graph-bfs" && [25, 27].includes(index))
+            await page.screenshot({
+              path: info.outputPath(`bfs-step-${index + 1}.png`),
+            })
+        }
+        await jump(page, 0)
+        await expect
+          .poll(async () => (await spatialGeometry(page)).nodes.length)
+          .toBe(baseline.nodes.length)
+        if (recursive)
+          expect(baseline.nodes.length).toBeLessThan(positions.size)
+        console.log(
+          `${viewport.width}px ${lesson} ${view}: ${last + 1} frames, max anchored drift ${maxDrift.toFixed(3)}px`
+        )
       }
-      await jump(page, 0)
-      await expect
-        .poll(async () => (await spatialGeometry(page)).nodes.length)
-        .toBe(baseline.nodes.length)
-      if (lesson === "coin-change" || lesson === "maximum-depth")
-        expect(baseline.nodes.length).toBeLessThan(positions.size)
-      console.log(
-        `${viewport.width}px ${lesson}: ${last + 1} frames, max anchored drift ${maxDrift.toFixed(3)}px`
-      )
     }
   })
 }
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`paused dense Coin Change has no duplicate faces or ongoing compositing movement (${reducedMotion})`, async ({
-    page,
-  }, info) => {
-    await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.emulateMedia({ reducedMotion })
-    await page.goto("/lessons/coin-change")
-    await expect(page.getByTestId("execution-tree-canvas")).toBeVisible()
-    await jump(page, 140)
-    // Deliberately allow the one semantic edge/highlight transition to settle.
-    await page.waitForTimeout(700)
-    const observation = await page
-      .getByTestId("execution-tree-canvas")
-      .evaluate(async (scene) => {
-        const drawing = scene.querySelector<HTMLElement>(
-          ".studio-spatial-drawing"
-        )!
-        let resizeCallbacks = 0,
-          mutations = 0,
-          samples = 0
-        const resize = new ResizeObserver(() => resizeCallbacks++)
-        resize.observe(scene)
-        resize.observe(drawing)
-        const mutation = new MutationObserver(
-          (entries) => (mutations += entries.length)
-        )
-        mutation.observe(drawing, {
-          attributes: true,
-          childList: true,
-          characterData: true,
-          subtree: true,
-        })
-        const rect = (element: Element) => {
-          const box = element.getBoundingClientRect()
-          const style = getComputedStyle(element)
-          return [
-            box.x,
-            box.y,
-            box.width,
-            box.height,
-            style.transform,
-            style.opacity,
-          ]
-        }
-        const snap = () => ({
-          shell: rect(scene),
-          drawing: rect(drawing),
-          scrollLeft: scene.scrollLeft,
-          scrollTop: scene.scrollTop,
-          viewBox: drawing.querySelector("svg")!.getAttribute("viewBox"),
-          nodes: [
-            ...drawing.querySelectorAll<HTMLElement>("[data-spatial-node]"),
-          ].map((node) => ({
-            id: node.dataset.spatialNode,
-            geometry: rect(node),
-            labels: [
-              ...node.querySelectorAll(
-                ".studio-call-heading,.studio-call-state,.studio-call-result>*"
-              ),
-            ].map((label) => [label.textContent, rect(label)]),
-          })),
-          edges: [
-            ...drawing.querySelectorAll<SVGPathElement>("[data-edge-id]"),
-          ].map((edge) => [
-            edge.dataset.edgeId,
-            edge.getAttribute("d"),
-            getComputedStyle(edge).opacity,
-            getComputedStyle(edge).strokeDashoffset,
-          ]),
-          runningAnimations: drawing
-            .getAnimations({ subtree: true })
-            .filter((animation) => animation.playState === "running").length,
-        })
-        const previous = snap(),
-          snapshots = new Set([JSON.stringify(previous)])
-        const start = performance.now()
-        while (performance.now() - start < 4200) {
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve())
+  for (const view of ["overview", "detail"] as const) {
+    test(`paused dense Coin Change ${view} has no duplicate faces or ongoing compositing movement (${reducedMotion})`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({ width: 1920, height: 1080 })
+      await page.emulateMedia({ reducedMotion })
+      await page.goto("/lessons/coin-change")
+      await expect(page.getByTestId("execution-tree-canvas")).toBeVisible()
+      await jump(page, 140)
+      if (view === "detail")
+        await page
+          .getByRole("button", { name: "Detailed calls", exact: true })
+          .click()
+      await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+        "data-call-view",
+        view
+      )
+      // Deliberately allow the one semantic edge/highlight transition to settle.
+      await page.waitForTimeout(700)
+      const observation = await page
+        .getByTestId("execution-tree-canvas")
+        .evaluate(async (scene) => {
+          const drawing = scene.querySelector<HTMLElement>(
+            ".studio-spatial-drawing"
+          )!
+          let resizeCallbacks = 0,
+            mutations = 0,
+            samples = 0
+          const resize = new ResizeObserver(() => resizeCallbacks++)
+          resize.observe(scene)
+          resize.observe(drawing)
+          const mutation = new MutationObserver(
+            (entries) => (mutations += entries.length)
           )
-          snapshots.add(JSON.stringify(snap()))
-          samples++
-        }
-        mutation.disconnect()
-        resize.disconnect()
-        return {
-          samples,
-          resizeCallbacks,
-          mutations,
-          variants: snapshots.size,
-          previous,
-        }
-      })
-    expect(observation.samples).toBeGreaterThan(30)
-    expect(observation.resizeCallbacks).toBeLessThanOrEqual(1)
-    expect(observation.mutations).toBe(0)
-    expect(observation.variants).toBe(1)
-    expect(observation.previous.runningAnimations).toBe(0)
-    expect(observation.previous.nodes).toHaveLength(19)
-    expect(
-      new Set(observation.previous.nodes.map((node) => node.id)).size
-    ).toBe(19)
-    expect(
-      new Set(observation.previous.edges.map((edge) => edge[0])).size
-    ).toBe(18)
-    expect(
-      observation.previous.nodes.every((node) => node.geometry[4] === "none")
-    ).toBe(true)
-    console.log(
-      `paused ${reducedMotion}: ${observation.samples} RAF samples; ${observation.resizeCallbacks} ResizeObserver notifications; ${observation.mutations} DOM changes; ${observation.variants} unique geometry samples`
-    )
-    await page.screenshot({ path: info.outputPath("paused.png") })
-    await jump(page, 0)
-    expect(await page.locator('[data-spatial-node="call-19"]').count()).toBe(0)
-  })
+          mutation.observe(drawing, {
+            attributes: true,
+            childList: true,
+            characterData: true,
+            subtree: true,
+          })
+          const rect = (element: Element) => {
+            const box = element.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            return [
+              box.x,
+              box.y,
+              box.width,
+              box.height,
+              style.transform,
+              style.opacity,
+            ]
+          }
+          const snap = () => ({
+            shell: rect(scene),
+            drawing: rect(drawing),
+            scrollLeft: scene.scrollLeft,
+            scrollTop: scene.scrollTop,
+            viewBox: drawing.querySelector("svg")!.getAttribute("viewBox"),
+            nodes: [
+              ...drawing.querySelectorAll<HTMLElement>("[data-spatial-node]"),
+            ].map((node) => ({
+              id: node.dataset.spatialNode,
+              geometry: rect(node),
+              labels: [
+                ...node.querySelectorAll(
+                  ".studio-call-heading,.studio-call-state,.studio-call-result>*"
+                ),
+              ].map((label) => [label.textContent, rect(label)]),
+            })),
+            edges: [
+              ...drawing.querySelectorAll<SVGPathElement>("[data-edge-id]"),
+            ].map((edge) => [
+              edge.dataset.edgeId,
+              edge.getAttribute("d"),
+              getComputedStyle(edge).opacity,
+              getComputedStyle(edge).strokeDashoffset,
+            ]),
+            runningAnimations: drawing
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.playState === "running").length,
+          })
+          const previous = snap(),
+            snapshots = new Set([JSON.stringify(previous)])
+          const start = performance.now()
+          while (performance.now() - start < 4200) {
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve())
+            )
+            snapshots.add(JSON.stringify(snap()))
+            samples++
+          }
+          mutation.disconnect()
+          resize.disconnect()
+          return {
+            samples,
+            resizeCallbacks,
+            mutations,
+            variants: snapshots.size,
+            previous,
+          }
+        })
+      expect(observation.samples).toBeGreaterThan(30)
+      expect(observation.resizeCallbacks).toBeLessThanOrEqual(1)
+      expect(observation.mutations).toBe(0)
+      expect(observation.variants).toBe(1)
+      expect(observation.previous.runningAnimations).toBe(0)
+      expect(observation.previous.nodes).toHaveLength(19)
+      expect(
+        new Set(observation.previous.nodes.map((node) => node.id)).size
+      ).toBe(19)
+      expect(
+        new Set(observation.previous.edges.map((edge) => edge[0])).size
+      ).toBe(18)
+      expect(
+        observation.previous.nodes.every((node) => node.geometry[4] === "none")
+      ).toBe(true)
+      console.log(
+        `paused ${view} ${reducedMotion}: ${observation.samples} RAF samples; ${observation.resizeCallbacks} ResizeObserver notifications; ${observation.mutations} DOM changes; ${observation.variants} unique geometry samples`
+      )
+      await page.screenshot({ path: info.outputPath("paused.png") })
+      await jump(page, 0)
+      expect(await page.locator('[data-spatial-node="call-19"]').count()).toBe(
+        0
+      )
+    })
+  }
 }

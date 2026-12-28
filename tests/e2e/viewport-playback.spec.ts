@@ -132,39 +132,68 @@ test("keeps synchronized secondary visuals inside the stage instead of the suppo
   ).toBeVisible()
 })
 
-test("keeps only memo and call-stack aids in the secondary rail", async ({
+test("keeps working memory visible as a summary and reveals only real call-stack and memo aids on demand", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/")
 
+  const memory = page.getByRole("group", { name: "Working memory summary" })
+  const detailed = testRegion(page, "stage-secondary-region")
+  const toggle = page.getByRole("button", {
+    name: "Working memory",
+    exact: true,
+  })
+  const close = page.getByRole("button", { name: "Hide working memory" })
+  const timeline = timelineSlider(page)
+
   await selectFooterOption(page, "Lesson", "Maximum Depth of Binary Tree")
-  await expectRuntimeReady(page, "Execution Tree", "Call Stack")
   await expect(
-    testRegion(page, "stage-secondary-region").getByRole("heading", {
-      name: "Call Stack",
-      exact: true,
-    })
+    page.getByRole("heading", { name: "Execution Tree" })
   ).toBeVisible()
+  await expect(memory).toBeVisible()
+  await expect(memory).toContainText("Stack")
+  await expect(detailed).toBeHidden()
+  await expect(toggle).toHaveAttribute("aria-pressed", "false")
+  await timeline.fill("10")
+  const frame = await timeline.inputValue()
+  await toggle.click()
+  await expect(
+    detailed.getByRole("heading", { name: "Call Stack", exact: true })
+  ).toBeVisible()
+  await expect(
+    detailed.getByRole("heading", { name: "Memo Table", exact: true })
+  ).toHaveCount(0)
+  await expect(memory).toBeVisible()
+  await expectNoVerticalPageScroll(page)
+  await close.click()
+  await expect(detailed).toBeHidden()
+  await expect(timeline).toHaveValue(frame)
 
   await selectFooterOption(page, "Lesson", "Coin Change Memo DFS")
-  await expectRuntimeReady(page, "Execution Tree", "Call Stack")
   await expect(
-    testRegion(page, "stage-secondary-region").getByRole("heading", {
-      name: "Call Stack",
-      exact: true,
-    })
+    page.getByRole("heading", { name: "Execution Tree" })
+  ).toBeVisible()
+  await expect(memory).toBeVisible()
+  await expect(memory).toContainText("Stack")
+  await expect(memory).toContainText("Memo")
+  await expect(detailed).toBeHidden()
+  await toggle.click()
+  await expect(
+    detailed.getByRole("heading", { name: "Call Stack", exact: true })
   ).toBeVisible()
   await expect(
-    testRegion(page, "stage-secondary-region").getByRole("heading", {
-      name: "Memo Table",
-      exact: true,
-    })
+    detailed.getByRole("heading", { name: "Memo Table", exact: true })
   ).toBeVisible()
+  await expect(memory).toBeVisible()
+  await expectNoVerticalPageScroll(page)
+  await close.click()
 
   await selectFooterOption(page, "Lesson", "Graph BFS Frontier")
   await expectRuntimeReady(page, "Graph Frontier", "Frontier Queue")
-  await expect(testRegion(page, "stage-secondary-region")).toHaveCount(0)
+  await expect(detailed).toHaveCount(0)
+  await expect(memory).toHaveCount(0)
+  await expect(toggle).toHaveCount(0)
 })
 
 test("keeps array scalar state beside its visual and synchronized source in the inspector", async ({

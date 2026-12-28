@@ -119,3 +119,63 @@ for (const sample of [
     await page.screenshot({ path: info.outputPath("fresh.png") })
   })
 }
+
+test("whole call-tree overview survives desktop-to-phone resize, with native detail as an explicit opt-in", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.setViewportSize({ width: 2560, height: 1440 })
+  await page.goto("/lessons/coin-change")
+  const scene = page.getByTestId("execution-tree-canvas")
+  const timeline = page.getByLabel("Timeline", { exact: true })
+  await expect(scene).toHaveAttribute("data-call-view", "overview")
+  await timeline.fill("140")
+  await expect(timeline).toHaveValue("140")
+  await expect.poll(async () => (await readCamera(page)).nodes).toBe(19)
+  await expect.poll(async () => (await readCamera(page)).hidden).toEqual([])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(async () => (await readCamera(page)).height)
+    .toBeLessThanOrEqual(340)
+  await expect.poll(async () => (await readCamera(page)).hidden).toEqual([])
+  const overview = await readCamera(page)
+  expect(overview.nodes).toBe(19)
+  expect(overview.scrollWidth).toBeLessThanOrEqual(overview.width + 1)
+  expect(overview.scrollHeight).toBeLessThanOrEqual(overview.height + 1)
+  expect(overview.documentWidth).toBe(390)
+  await page.screenshot({ path: info.outputPath("phone-whole-tree.png") })
+
+  await page
+    .getByRole("button", { name: "Detailed calls", exact: true })
+    .click()
+  await expect(scene).toHaveAttribute("data-call-view", "detail")
+  await expect(timeline).toHaveValue("140")
+  const detail = await readCamera(page)
+  expect(detail.nodes).toBe(19)
+  expect(
+    detail.scrollWidth > detail.width + 1 ||
+      detail.scrollHeight > detail.height + 1
+  ).toBe(true)
+  await expect
+    .poll(async () =>
+      scene.evaluate((port) => {
+        const node = port.querySelector('[data-spatial-node="call-19"]')!
+        const a = node.getBoundingClientRect(),
+          b = port.getBoundingClientRect()
+        return (
+          a.left >= b.left - 1 &&
+          a.right <= b.right + 1 &&
+          a.top >= b.top - 1 &&
+          a.bottom <= b.bottom + 1 &&
+          a.width >= 132
+        )
+      })
+    )
+    .toBe(true)
+  await page.screenshot({ path: info.outputPath("phone-detail.png") })
+  await page.getByRole("button", { name: "Whole tree", exact: true }).click()
+  await expect(scene).toHaveAttribute("data-call-view", "overview")
+  await expect(timeline).toHaveValue("140")
+  await expect.poll(async () => (await readCamera(page)).hidden).toEqual([])
+  expect(await readCamera(page)).toEqual(overview)
+})

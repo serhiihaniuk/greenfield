@@ -9,8 +9,7 @@ export async function selectFooterOption(
     await expect(
       page.getByRole("button", { name: "Next frame", exact: true })
     ).toBeVisible()
-    await page.locator("body").click({ position: { x: 8, y: 8 } })
-    await page.keyboard.press("E")
+    await page.getByRole("button", { name: "Open problem selector" }).click()
 
     const dialog = page.getByRole("dialog", { name: "Choose a Problem" })
     await expect(dialog).toBeVisible()
@@ -22,7 +21,9 @@ export async function selectFooterOption(
   }
 
   if (label === "Preset") {
-    await page.getByRole("button", { name: "Open preset studio" }).click({ force: true })
+    await page
+      .getByRole("button", { name: "Open preset studio" })
+      .click({ force: true })
 
     const dialog = page.getByRole("dialog", { name: "Preset Studio" })
     await expect(dialog).toBeVisible()
@@ -76,7 +77,9 @@ export async function closeCustomInput(page: Page) {
 }
 
 export function customInputEditor(page: Page): Locator {
-  return customInputDialog(page).getByLabel("Custom input editor", { exact: true })
+  return customInputDialog(page).getByLabel("Custom input editor", {
+    exact: true,
+  })
 }
 
 export function timelineSlider(page: Page): Locator {
@@ -102,9 +105,32 @@ export async function expectRuntimeReady(
   await expect(
     page.getByRole("heading", { name: primaryHeading, exact: true })
   ).toBeVisible()
-  await expect(
-    page.getByRole("heading", { name: secondaryHeading, exact: true })
-  ).toBeVisible()
+  const secondary = page.getByRole("heading", {
+    name: secondaryHeading,
+    exact: true,
+  })
+  // Recursion keeps a read-only summary on the main figure; detailed memory
+  // is a deliberate disclosure, not a required extra column.
+  if (secondaryHeading === "Call Stack" || secondaryHeading === "Memo Table") {
+    await expect(
+      page.getByRole("group", { name: "Working memory summary" })
+    ).toBeVisible()
+    if (!(await secondary.isVisible())) {
+      const disclosure = page.getByRole("button", {
+        name: "Working memory",
+        exact: true,
+      })
+      if (await disclosure.isVisible()) await disclosure.click()
+      else
+        await page.getByRole("button", { name: "Context", exact: true }).click()
+    }
+  } else if (!(await secondary.isVisible())) {
+    // Supporting scalar state lives in the notebook's State view. Array
+    // lessons that already render state beside the mechanism need no toggle.
+    const state = page.getByRole("button", { name: "State", exact: true })
+    if (await state.isVisible()) await state.click()
+  }
+  await expect(secondary).toBeVisible()
   await expect(page.getByText(/Runtime failure/i)).toHaveCount(0)
 }
 
@@ -130,7 +156,9 @@ export async function expectNoVerticalRegionOverflow(
     scrollHeight: node.scrollHeight,
   }))
 
-  expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + tolerance)
+  expect(metrics.scrollHeight).toBeLessThanOrEqual(
+    metrics.clientHeight + tolerance
+  )
 }
 
 export async function expectRegionMinHeight(
@@ -161,5 +189,7 @@ export async function expectPrimitiveCanvasFits(
     scrollHeight: node.scrollHeight,
   }))
 
-  expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + tolerance)
+  expect(metrics.scrollHeight).toBeLessThanOrEqual(
+    metrics.clientHeight + tolerance
+  )
 }

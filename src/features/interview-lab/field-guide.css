@@ -1126,3 +1126,25 @@
     padding-block: 5px;
   }
 }
+
+/* With a short, wide laptop viewport, a 3×3 infection grid plus its queue
+   needs more vertical space than two stacked regions can deliver. Place the
+   actual worklist beside the figure; stable tracks never depend on a frame. */
+@media (min-width: 1150px) and (max-height: 840px) {
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="queue"][data-before="false"][data-side="false"] {
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 27%, 310px);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "world after";
+  }
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="queue"]
+    .studio-after {
+    padding: 18px 10px;
+  }
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="queue"]
+    .studio-world {
+    padding-block: 12px;
+  }
+}

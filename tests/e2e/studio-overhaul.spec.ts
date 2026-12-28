@@ -18,9 +18,7 @@ async function goToStep(page: Page, slug: string, requested: number) {
   const slider = page.getByRole("slider", { name: "Timeline" })
   await expect(slider).toBeVisible()
   const step = Math.min(requested, Number(await slider.getAttribute("max")))
-  await slider.focus()
-  await page.keyboard.press("Home")
-  for (let i = 0; i < step; i++) await page.keyboard.press("ArrowRight")
+  await slider.fill(String(step))
   await expect(slider).toHaveValue(String(step))
 }
 
@@ -71,6 +69,31 @@ for (const viewport of [
             ".studio-spatial-node,.studio-grid-cell,.mechanism-cell,.boundary-symbol"
           )
           const n = node?.getBoundingClientRect()
+          const callOverview = box.querySelector('[data-call-view="overview"]')
+          const callPort = callOverview?.getBoundingClientRect()
+          const callNodes = callOverview
+            ? Array.from(
+                callOverview.querySelectorAll<HTMLElement>(
+                  "[data-spatial-node]"
+                )
+              ).map((call) => {
+                const b = call.getBoundingClientRect()
+                const label = call.querySelector(".studio-call-state")!
+                return {
+                  width: b.width,
+                  height: b.height,
+                  fontSize: parseFloat(getComputedStyle(label).fontSize),
+                  visible:
+                    b.left >= callPort!.left - 1 &&
+                    b.right <= callPort!.right + 1 &&
+                    b.top >= callPort!.top - 1 &&
+                    b.bottom <= callPort!.bottom + 1,
+                  described: Boolean(
+                    call.getAttribute("aria-label") && call.title
+                  ),
+                }
+              })
+            : []
           return {
             viewportWidth: document.documentElement.scrollWidth,
             viewportHeight: document.documentElement.scrollHeight,
@@ -80,6 +103,7 @@ for (const viewport of [
             stageHeight: s.height,
             nodeWidth: n?.width ?? 0,
             nodeHeight: n?.height ?? 0,
+            callNodes,
             nodeVisible: n
               ? n.right > w.left &&
                 n.left < w.right &&
@@ -92,14 +116,33 @@ for (const viewport of [
         expect(bounds.viewportHeight).toBeLessThanOrEqual(viewport.height + 1)
         expect(bounds.worldWidth).toBeGreaterThan(bounds.stageWidth * 0.63)
         expect(bounds.worldHeight).toBeGreaterThan(bounds.stageHeight * 0.34)
-        if (bounds.nodeWidth > 0) {
+        if (lesson.kind === "call-tree") {
+          // The overview intentionally uses compact readable marks. It must
+          // show the whole current tree; detailed calls retain native size
+          // and genuine local panning in the spatial-specific regressions.
+          expect(bounds.callNodes.length).toBeGreaterThan(0)
+          for (const call of bounds.callNodes) {
+            expect(call.width).toBeGreaterThanOrEqual(26)
+            expect(call.height).toBeGreaterThanOrEqual(24)
+            expect(call.fontSize).toBeGreaterThanOrEqual(12)
+            expect(call.visible).toBe(true)
+            expect(call.described).toBe(true)
+          }
+          await expect(
+            page.getByRole("button", { name: "Whole tree" })
+          ).toHaveAttribute("aria-pressed", "true")
+          await expect(
+            page.getByRole("group", { name: "Working memory summary" })
+          ).toBeVisible()
+        } else if (bounds.nodeWidth > 0) {
           expect(bounds.nodeWidth).toBeGreaterThanOrEqual(40)
           expect(bounds.nodeHeight).toBeGreaterThanOrEqual(36)
-          // Dense recursion/graph may intentionally pan inside its own scene,
-          // so an arbitrary first authored node need not be visible.
           if (lesson.kind === "array" || lesson.kind === "sequence")
             expect(bounds.nodeVisible).toBe(true)
         }
+        const instruction = page.locator("[data-active-source]")
+        await expect(instruction).toBeVisible()
+        await expect(instruction).not.toBeEmpty()
         await sourceLineIsVisible(page)
         await expect(page.getByText(/Runtime failure/i)).toHaveCount(0)
       })
@@ -152,6 +195,13 @@ test("focus, curriculum navigation and speed preserve a verified trace", async (
   const before = await slider.inputValue()
   const world = page.getByTestId("studio-world")
   const initialWidth = (await world.boundingBox())!.width
+  const rail = page.getByRole("navigation", { name: "Curriculum" })
+  const toggle = page.getByRole("button", { name: "Toggle curriculum rail" })
+  await expect(rail).toBeHidden()
+  await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  await expect(
+    page.getByRole("button", { name: "Study map", exact: true })
+  ).toBeVisible()
   await page.getByRole("button", { name: "Focus visualization" }).click()
   expect((await world.boundingBox())!.width).toBeGreaterThan(
     initialWidth * 1.25
@@ -159,13 +209,15 @@ test("focus, curriculum navigation and speed preserve a verified trace", async (
   await expect(slider).toHaveValue(before)
   await page.getByRole("button", { name: "Exit focus mode" }).click()
   await sourceLineIsVisible(page)
-  await page.getByRole("button", { name: "Toggle curriculum rail" }).click()
-  await expect(
-    page.getByRole("navigation", { name: "Curriculum" })
-  ).toBeHidden()
+  await expect(rail).toBeHidden()
+  await toggle.click()
+  await expect(rail).toBeVisible()
+  await expect(toggle).toHaveAttribute("aria-expanded", "true")
   await expect(slider).toHaveValue(before)
-  await page.getByRole("button", { name: "Toggle curriculum rail" }).click()
-  const rail = page.getByRole("navigation", { name: "Curriculum" })
+  await toggle.click()
+  await expect(rail).toBeHidden()
+  await expect(slider).toHaveValue(before)
+  await toggle.click()
   await expect(rail).toBeVisible()
   await rail.getByRole("button", { name: /Word Break/ }).click()
   await expect(page).toHaveURL(/\/lessons\/word-break$/)

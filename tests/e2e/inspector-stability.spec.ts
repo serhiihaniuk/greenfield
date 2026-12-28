@@ -33,6 +33,7 @@ async function measureAllFrames(page: Page) {
     )!
     const anchors = [
       ".studio-rail-head",
+      ".field-reading-tools",
       ".studio-inspector-step",
       ".studio-inspector-step-label",
       ".studio-step-content",
@@ -46,7 +47,7 @@ async function measureAllFrames(page: Page) {
     const snapshot = () =>
       anchors.map((selector) => {
         const node = inspector.querySelector<HTMLElement>(selector)
-        if (!node) return null
+        if (!node || !node.getClientRects().length) return null
         const bounds = node.getBoundingClientRect()
         return [bounds.x, bounds.y, bounds.width, bounds.height]
       })
@@ -116,10 +117,21 @@ for (const viewport of viewports) {
     let frames = 0
     for (const lesson of lessons) {
       await page.goto(`/lessons/${lesson}`)
-      if (viewport.width === 390)
+      if (viewport.width === 390) {
         await page
           .getByRole("button", { name: "Code & state", exact: true })
           .click()
+        await expect(
+          page.getByRole("button", { name: "Full source", exact: true })
+        ).toHaveAttribute("aria-pressed", "true")
+        await page.getByRole("button", { name: "Explain", exact: true }).click()
+      }
+      await expect(
+        page.getByRole("button", { name: "Explain", exact: true })
+      ).toHaveAttribute("aria-pressed", "true")
+      await expect(
+        page.getByRole("region", { name: "Current step", exact: true })
+      ).toBeVisible()
       await expect(
         page.getByRole("region", { name: "Source listing" })
       ).toBeVisible()
@@ -195,19 +207,58 @@ test("long explanations and adjacent-step disclosure remain accessible without m
     exact: true,
   })
   const baseline = await editor.boundingBox()
-  const more = page.getByRole("button", {
-    name: "Scroll step explanation",
-    exact: true,
-  })
-  await expect(more).toBeVisible()
-  await expect(explanation).toHaveAttribute("data-scroll-state", "more")
+  const details = explanation.locator(".field-step-detail summary")
+  await expect(details).toBeVisible()
+  await details.click()
+  await expect(
+    explanation.locator(".field-step-detail[open] .studio-inspector-evidence")
+  ).toBeVisible()
   expect(
     await explanation.evaluate((node) => getComputedStyle(node).maskImage)
-  ).not.toBe("none")
-  await more.click()
-  await expect
-    .poll(() => explanation.evaluate((node) => node.scrollTop))
-    .toBeGreaterThan(0)
+  ).toBe("none")
+  // The actual evidence must fit, or be reachable without clipping through
+  // the local scroll affordance. It must not move the code pane in either case.
+  const overflows = await explanation.evaluate(
+    (node) => node.scrollHeight > node.clientHeight + 1
+  )
+  if (overflows) {
+    const more = page.getByRole("button", {
+      name: "Scroll step explanation",
+      exact: true,
+    })
+    await expect(more).toBeVisible()
+    await expect(explanation).toHaveAttribute("data-scroll-state", "more")
+    await more.click()
+    await expect
+      .poll(() => explanation.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0)
+    for (let i = 0; i < 20 && (await more.isVisible()); i++) await more.click()
+    await expect(
+      page.getByRole("button", {
+        name: "Return to start of step explanation",
+        exact: true,
+      })
+    ).toBeVisible()
+    await expect
+      .poll(() =>
+        explanation.evaluate(
+          (node) => node.scrollHeight - node.clientHeight - node.scrollTop
+        )
+      )
+      .toBeLessThanOrEqual(1)
+  } else {
+    // On a larger allocation every opened evidence item must be in bounds.
+    expect(
+      await explanation.evaluate((port) => {
+        const p = port.getBoundingClientRect()
+        return [
+          ...port.querySelectorAll(
+            ".field-step-detail[open] dd,.field-step-detail[open] .studio-inspector-next"
+          ),
+        ].every((item) => item.getBoundingClientRect().bottom <= p.bottom + 1)
+      })
+    ).toBe(true)
+  }
   const disclosure = page.locator(".studio-adjacent-steps summary")
   await disclosure.click()
   await expect(page.locator(".studio-adjacent-steps[open] dl")).toBeVisible()
@@ -222,9 +273,8 @@ test("long explanations and adjacent-step disclosure remain accessible without m
     .toBe(0)
 })
 
-// The reported desktop fixture must show complete state rows, and a long
-// explanation visibly fades into the local overflow rather than bisecting
-// a line at the edge of the next section.
+// The reported desktop fixture must show complete state rows in State, and
+// a long explanation remains unmasked and scrollable in Explain.
 test("reported BFS step26 has no hard-cropped state row and accessible narrative overflow", async ({
   page,
 }) => {
@@ -232,6 +282,15 @@ test("reported BFS step26 has no hard-cropped state row and accessible narrative
   await page.goto("/lessons/graph-bfs")
   await page.getByLabel("Timeline", { exact: true }).fill("25")
   const state = page.getByTestId("support-primitives-region")
+  const inspector = page.getByTestId("reference-column")
+  await expect(
+    inspector.getByRole("button", { name: "Explain", exact: true })
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    page.getByRole("region", { name: "Source listing", exact: true })
+  ).toBeVisible()
+  await expect(state).toBeHidden()
+  await inspector.getByRole("button", { name: "State", exact: true }).click()
   await expect(state).toBeVisible()
   const fits = await state.evaluate((node) => {
     const port = node.getBoundingClientRect()
@@ -241,6 +300,9 @@ test("reported BFS step26 has no hard-cropped state row and accessible narrative
     })
   })
   expect(fits).toBe(true)
+  // Every row is reachable, not merely present in the hidden panel.
+  await expect(state.locator(".telemetry-state-row")).not.toHaveCount(0)
+  await inspector.getByRole("button", { name: "Explain", exact: true }).click()
   const explanation = page.getByRole("group", {
     name: "Step explanation",
     exact: true,
@@ -256,6 +318,6 @@ test("reported BFS step26 has no hard-cropped state row and accessible narrative
     ).toBeVisible()
     expect(
       await explanation.evaluate((node) => getComputedStyle(node).maskImage)
-    ).not.toBe("none")
+    ).toBe("none")
   }
 })

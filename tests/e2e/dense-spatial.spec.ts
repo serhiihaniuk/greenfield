@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test"
 async function inspectCalls(page: Page) {
   return page.getByTestId("execution-tree-canvas").evaluate((scene) => {
     const port = scene.getBoundingClientRect()
+    const stage = document
+      .querySelector('[data-testid="stage-scroll-region"]')!
+      .getBoundingClientRect()
     const drawing = scene
       .querySelector(".studio-spatial-drawing")!
       .getBoundingClientRect()
@@ -19,6 +22,12 @@ async function inspectCalls(page: Page) {
       inner.right <= outer.right + 1 &&
       inner.top >= outer.top - 1 &&
       inner.bottom <= outer.bottom + 1
+    const visible = (box: DOMRect) =>
+      inside(box, port) &&
+      box.top >= Math.max(0, stage.top) - 1 &&
+      box.bottom <= Math.min(innerHeight, stage.bottom) + 1 &&
+      box.left >= Math.max(0, stage.left) - 1 &&
+      box.right <= Math.min(innerWidth, stage.right) + 1
     const overlaps: string[] = []
     for (let i = 0; i < nodes.length; i++)
       for (let j = i + 1; j < nodes.length; j++) {
@@ -36,17 +45,37 @@ async function inspectCalls(page: Page) {
           ".studio-call-heading,.studio-call-heading > *, .studio-call-state, .studio-call-result, .studio-call-result > *"
         ),
       ]
-        .filter(
-          (label) =>
+        .filter((label) => {
+          // Compact overview deliberately hides headings and result rows;
+          // only physically rendered labels may claim space inside a face.
+          if (!label.getClientRects().length) return false
+          return (
             !inside(label.getBoundingClientRect(), node.rect) ||
             label.scrollWidth > label.clientWidth + 1
-        )
+          )
+        })
         .map((label) => `${node.id} ${label.textContent}`)
     )
     const current = nodes.find((node) => node.status === "current")
     const root = nodes[0]
     return {
       count: nodes.length,
+      view: scene.getAttribute("data-call-view"),
+      allVisible: nodes.every((node) => visible(node.rect)),
+      allNamed: nodes.every((node) =>
+        Boolean(
+          node.node.getAttribute("aria-label") &&
+          node.node.getAttribute("title")
+        )
+      ),
+      minimumValueFont: Math.min(
+        ...nodes.map((node) =>
+          Number.parseFloat(
+            getComputedStyle(node.node.querySelector(".studio-call-state")!)
+              .fontSize
+          )
+        )
+      ),
       nativeWidth: root.rect.width,
       width: scene.clientWidth,
       height: scene.clientHeight,
@@ -59,10 +88,8 @@ async function inspectCalls(page: Page) {
         .filter((node) => !inside(node.rect, drawing))
         .map((node) => node.id),
       current: current?.id,
-      currentVisible: current
-        ? inside(current.rect, port) && current.rect.bottom <= innerHeight
-        : false,
-      rootVisible: inside(root.rect, port) && root.rect.bottom <= innerHeight,
+      currentVisible: current ? visible(current.rect) : false,
+      rootVisible: visible(root.rect),
       rootLabel: root.node.getAttribute("aria-label"),
     }
   })
@@ -112,10 +139,42 @@ for (const viewport of [
           .getByRole("button", { name: "Previous frame", exact: true })
           .click()
       await expect(timeline).toHaveValue(String(sample.late))
+      const whole = page.getByRole("button", {
+        name: "Whole tree",
+        exact: true,
+      })
+      const detailed = page.getByRole("button", {
+        name: "Detailed calls",
+        exact: true,
+      })
+      await expect(whole).toHaveAttribute("aria-pressed", "true")
+      await expect
+        .poll(async () => (await inspectCalls(page)).allVisible)
+        .toBe(true)
+      const overview = await inspectCalls(page)
+      expect(overview.view).toBe("overview")
+      expect(overview.count).toBe(sample.expected)
+      expect(overview.current).toBe(sample.current)
+      expect(overview.currentVisible).toBe(true)
+      expect(overview.allNamed).toBe(true)
+      expect(overview.nativeWidth).toBeGreaterThanOrEqual(26)
+      expect(overview.minimumValueFont).toBeGreaterThanOrEqual(12)
+      expect(overview.overlaps).toEqual([])
+      expect(overview.labelClips).toEqual([])
+      expect(overview.outsideDrawing).toEqual([])
+      expect(overview.drawingWidth).toBeLessThanOrEqual(overview.width + 1)
+      expect(overview.drawingHeight).toBeLessThanOrEqual(overview.height + 1)
+      expect(overview.documentWidth).toBeLessThanOrEqual(viewport.width + 1)
+      await page.screenshot({ path: info.outputPath("late-overview.png") })
+
+      await detailed.click()
+      await expect(detailed).toHaveAttribute("aria-pressed", "true")
+      await expect(timeline).toHaveValue(String(sample.late))
       await expect
         .poll(async () => (await inspectCalls(page)).currentVisible)
         .toBe(true)
       const late = await inspectCalls(page)
+      expect(late.view).toBe("detail")
       expect(late.count).toBe(sample.expected)
       expect(late.current).toBe(sample.current)
       expect(late.nativeWidth).toBeGreaterThanOrEqual(132)
@@ -125,7 +184,7 @@ for (const viewport of [
       expect(late.documentWidth).toBeLessThanOrEqual(viewport.width + 1)
       if (viewport.width === 2560)
         expect(late.drawingWidth).toBeLessThanOrEqual(late.width + 1)
-      await page.screenshot({ path: info.outputPath("late.png") })
+      await page.screenshot({ path: info.outputPath("late-detail.png") })
 
       await page.keyboard.press("End")
       await expect(timeline).toHaveValue(String(sample.final))
@@ -138,7 +197,26 @@ for (const viewport of [
       expect(final.overlaps).toEqual([])
       expect(final.labelClips).toEqual([])
       expect(final.outsideDrawing).toEqual([])
-      await page.screenshot({ path: info.outputPath("final.png") })
+      await page.screenshot({ path: info.outputPath("final-detail.png") })
+
+      await whole.click()
+      await expect(whole).toHaveAttribute("aria-pressed", "true")
+      await expect(timeline).toHaveValue(String(sample.final))
+      await expect
+        .poll(async () => (await inspectCalls(page)).allVisible)
+        .toBe(true)
+      const finalOverview = await inspectCalls(page)
+      expect(finalOverview.count).toBe(sample.expected)
+      expect(finalOverview.rootLabel).toBe(final.rootLabel)
+      expect(finalOverview.overlaps).toEqual([])
+      expect(finalOverview.labelClips).toEqual([])
+      expect(finalOverview.drawingWidth).toBeLessThanOrEqual(
+        finalOverview.width + 1
+      )
+      expect(finalOverview.drawingHeight).toBeLessThanOrEqual(
+        finalOverview.height + 1
+      )
+      await page.screenshot({ path: info.outputPath("final-overview.png") })
     })
   }
 }
