@@ -73,7 +73,7 @@ export function ProblemSelectorDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(94vh,52rem)] flex-col overflow-hidden p-0 sm:max-w-5xl"
+        className="field-dialog flex h-[min(94vh,52rem)] flex-col overflow-hidden p-0 sm:max-w-5xl"
         showCloseButton={false}
       >
         <DialogHeader className="border-b border-border/30 px-5 py-4">
@@ -81,7 +81,7 @@ export function ProblemSelectorDialog({
             <div className="space-y-1">
               <DialogTitle>Choose a Problem</DialogTitle>
               <DialogDescription>
-                Browse algorithm lessons by category, difficulty, mechanism, and confusion pattern.
+                Find a problem, open its trace, and follow the code one step at a time.
               </DialogDescription>
             </div>
             <div className="flex shrink-0 items-center gap-3">

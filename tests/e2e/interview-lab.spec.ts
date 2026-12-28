@@ -28,9 +28,10 @@ test("prediction practice reveals the real frame, rehearses misses and persists 
     await coach.getByRole("button", { name: "Next prediction" }).click()
   }
   expect(answered).toBeGreaterThanOrEqual(2)
-  await expect(
-    coach.getByRole("heading", { name: /of .* correct/i })
-  ).toBeVisible()
+  const result = coach.getByRole("heading", { name: /of .* correct/i })
+  await expect(result).toBeVisible()
+  const score = (await result.innerText()).match(/(\d+) of (\d+) correct/i)
+  expect(score).not.toBeNull()
   await coach.getByRole("button", { name: /Review missed/ }).click()
   await expect(choices).toBeVisible()
   await page.keyboard.press("Escape")
@@ -39,14 +40,28 @@ test("prediction practice reveals the real frame, rehearses misses and persists 
     page.getByRole("button", { name: "Predict", exact: true })
   ).toBeFocused()
   await page.reload()
-  await page.getByRole("button", { name: "Study map", exact: true }).click()
-  const map = page.getByRole("dialog", { name: "Study map" })
+  await page
+    .getByRole("button", { name: "Find algorithm", exact: true })
+    .click()
+  const finder = page.getByRole("dialog", { name: "Find algorithm" })
+  const history = finder.locator(".debug-find-history")
+  await expect(history.locator("summary")).toHaveText("Practice history")
+  await expect(history).not.toHaveAttribute("open", "")
+  await history.locator("summary").click()
+  const practiced = history.getByRole("button", {
+    name: /Word break.*Last.*Best/i,
+  })
+  await expect(practiced).toBeVisible()
+  await expect(practiced).toContainText(
+    `Last ${score![1]}/${score![2]} · Best ${score![1]}/${score![2]}`
+  )
+  await expect(history.getByRole("button")).toHaveCount(1)
+  const query = finder.getByRole("combobox", { name: "Find algorithm" })
+  await query.fill("house robber")
   await expect(
-    map
-      .getByRole("complementary", { name: "Practice and review" })
-      .getByRole("button", { name: /Word Break/ })
+    finder.getByRole("option", { name: "House Robber", exact: true })
   ).toBeVisible()
-  await map.getByRole("button", { name: /House Robber/ }).click()
+  await query.press("Enter")
   await expect(page).toHaveURL(/\/lessons\/house-robber$/)
   await expect(
     page.getByRole("heading", { name: "House Values", exact: true })
@@ -78,7 +93,13 @@ test("exact-input frame pins resume a trace without overwriting existing player 
     page.getByRole("button", { name: "Predict", exact: true })
   ).toBeDisabled()
   await page.getByRole("button", { name: "Last frame", exact: true }).click()
-  await expect(page.getByTestId("support-column")).toContainText(/true/i)
+  await page
+    .getByTestId("reference-column")
+    .getByRole("button", { name: "State", exact: true })
+    .click()
+  const state = page.getByTestId("support-primitives-region")
+  await expect(state).toBeVisible()
+  await expect(state).toContainText(/true/i)
 })
 
 test("practice is available when browser storage is disabled", async ({
@@ -107,19 +128,31 @@ test("phone workspace keeps the visualization first and exposes source, presets 
     page.getByRole("heading", { name: "Prefix boundaries", exact: true })
   ).toBeVisible()
   await expect(page.getByTestId("reference-column")).toBeHidden()
+  await expect(
+    page.locator(".field-instruction [data-active-source]")
+  ).toBeVisible()
+  await expect(page.locator(".lab-mobile-caption")).toBeVisible()
   await page.getByRole("button", { name: "Code & state" }).click()
   await expect(page.getByTestId("reference-column")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Full source", exact: true })
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    page.getByRole("region", { name: "Source listing", exact: true })
+  ).toBeVisible()
   await page.getByRole("button", { name: "Trace", exact: true }).click()
   await page.getByRole("button", { name: "Workspace actions" }).click()
   await page.getByRole("option", { name: /Open custom input/i }).click()
   const dialog = page.getByRole("dialog", { name: "Preset Studio" })
   await expect(dialog.getByLabel("Custom input editor")).toBeVisible()
   await page.keyboard.press("Escape")
-  await page.getByRole("button", { name: "Study map", exact: true }).click()
-  const map = page.getByRole("dialog", { name: "Study map" })
-  const box = await map.boundingBox()
+  await page
+    .getByRole("button", { name: "Find algorithm", exact: true })
+    .click()
+  const finder = page.getByRole("dialog", { name: "Find algorithm" })
+  const box = await finder.boundingBox()
   expect(box && box.x >= 0 && box.x + box.width <= 391).toBeTruthy()
-  await map.getByRole("button", { name: "Close study map" }).click()
+  await finder.getByRole("button", { name: "Close algorithm finder" }).click()
   await page.getByRole("button", { name: "Predict", exact: true }).click()
   await expect(
     page.getByRole("group", { name: "Choose a prediction" })

@@ -11,7 +11,6 @@ import {
 import { useNavigate } from "react-router"
 import {
   ChevronDownIcon,
-  SearchIcon,
   ZapIcon,
   PlayIcon,
   PauseIcon,
@@ -32,18 +31,13 @@ import { PracticeCoach } from "@/features/interview-lab/practice-coach"
 import { StudyMap } from "@/features/interview-lab/study-map"
 import { LabHeader, type MobileView } from "@/features/interview-lab/lab-header"
 import { FramePin } from "@/features/interview-lab/frame-pin"
-import { CurriculumRail } from "@/features/interview-lab/curriculum-rail"
 import { ExecutionInspector } from "@/features/interview-lab/execution-inspector"
 import { StudioStage } from "@/widgets/lesson-player/studio-stage"
 import { inlineStateFor } from "@/widgets/lesson-player/studio-stage-model"
 import type { PlaybackSpeed } from "@/features/player/types"
 import "@/features/interview-lab/lab.css"
 import { listLessons } from "@/domains/lessons/loaders"
-import {
-  listCatalogEntries,
-  mechanismLabels,
-  difficultyLabels,
-} from "@/domains/lessons/catalog"
+import { listCatalogEntries } from "@/domains/lessons/catalog"
 import type { Frame } from "@/domains/projection/types"
 import { defineCodeTracePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type { PrimitiveFrameState } from "@/entities/visualization/types"
@@ -67,7 +61,6 @@ import { useLessonPlayerStore } from "@/features/player/store"
 import { AuthorReview } from "@/widgets/author-review/author-review"
 import { PresetStudioDialog } from "@/widgets/lesson-player/preset-studio-dialog"
 import { VerificationBlockerDialog } from "@/widgets/lesson-player/verification-blocker-dialog"
-import { ProblemSelectorDialog } from "@/features/problem-selector/problem-selector-dialog"
 import { collectRelatedIssues } from "@/widgets/author-review/model"
 
 import { Button } from "@/shared/ui/button"
@@ -246,8 +239,8 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   } = useLessonPlayerStore((state) => state)
 
   const [studyMapOpen, setStudyMapOpen] = useState(false)
-  const [curriculumVisible, setCurriculumVisible] = useState(true)
   const [focusMode, setFocusMode] = useState(false)
+  const [showContext, setShowContext] = useState(false)
   const [practiceTrace, setPracticeTrace] = useState<Frame[] | null>(null)
   const [mobileView, setMobileView] = useState<MobileView>("trace")
   const [studyProgress, setStudyProgress] = useState(loadProgress)
@@ -294,7 +287,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   >("presets")
   const [hotkeysOpen, setHotkeysOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
-  const [problemSelectorOpen, setProblemSelectorOpen] = useState(false)
   const [selectedPrimitiveId, setSelectedPrimitiveId] = useState<string>()
   const lessons = useMemo(() => listLessons(), [])
   const catalogEntries = useMemo(() => listCatalogEntries(), [])
@@ -333,9 +325,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     (primitive) => !inlineState.some((item) => item.id === primitive.id)
   )
   const hasSecondaryStage = secondaryPrimitives.length > 0
-  const activeCatalogEntry = catalogEntries.find(
-    (entry) => entry.id === lesson?.id
-  )
   const currentFrameLabel =
     frames.length === 0 ? "0/0" : `${currentFrameIndex + 1}/${frames.length}`
   const visualChangeLabel = activeFrame?.visualChangeType ?? "-"
@@ -461,7 +450,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
       playbackStatus,
       learnerModeBlocked,
       authorMode,
-      problemSelectorOpen,
+      problemSelectorOpen: studyMapOpen,
       commandOpen,
       hotkeysOpen,
       presetStudioOpen,
@@ -481,7 +470,11 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
       jumpToLast,
       reset,
       toggleAudit: toggleAuthorMode,
-      openProblemSelector: () => setProblemSelectorOpen(true),
+      openProblemSelector: () => {
+        pause()
+        setStudyProgress(loadProgress())
+        setStudyMapOpen(true)
+      },
       openCommandPalette: () => setCommandOpen(true),
       closeCommandPalette: () => setCommandOpen(false),
       toggleHotkeys: () => setHotkeysOpen((value) => !value),
@@ -506,7 +499,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
       playbackStatus,
       play,
       previousFrame,
-      problemSelectorOpen,
+      studyMapOpen,
       presetStudioOpen,
       reset,
       selectPreset,
@@ -565,7 +558,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   const nextFrameCommand = commandById.get("next-frame")
   const lastFrameCommand = commandById.get("jump-last")
   const resetPlaybackCommand = commandById.get("reset-playback")
-  const problemSelectorCommand = commandById.get("open-problem-selector")
   const presetStudioCommand = commandById.get("open-preset-studio")
   const customInputCommand = commandById.get("open-custom-input")
   const auditCommand = commandById.get("toggle-audit")
@@ -655,25 +647,17 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     mobileView === "context" && !hasSecondaryStage ? "trace" : mobileView
   return (
     <main
-      className="lab-shell"
+      className="lab-shell field-guide debug-workbench"
       data-mobile-view={effectiveMobileView}
-      data-nav={curriculumVisible && !practicing && !focusMode}
+      data-nav={false}
       data-focus={focusMode}
       data-practicing={practicing}
     >
       <LabHeader
         title={lesson?.title}
-        lessonId={lesson?.id}
-        difficulty={
-          activeCatalogEntry
-            ? difficultyLabels[activeCatalogEntry.difficulty]
-            : undefined
-        }
-        mechanism={
-          activeCatalogEntry?.mechanisms[0]
-            ? mechanismLabels[activeCatalogEntry.mechanisms[0]]
-            : undefined
-        }
+        caseControls={caseControls}
+        showContext={showContext}
+        onToggleContext={() => setShowContext((v) => !v)}
         practicing={practicing}
         canPredict={
           checkpoints.length > 0 &&
@@ -683,8 +667,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
         mobileView={mobileView}
         onMobileView={setMobileView}
         hasSecondaryStage={hasSecondaryStage}
-        curriculumVisible={curriculumVisible}
-        onToggleCurriculum={() => setCurriculumVisible((visible) => !visible)}
         focusMode={focusMode}
         onToggleFocus={() => setFocusMode((enabled) => !enabled)}
         onShowMap={showStudyMap}
@@ -700,16 +682,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
       />
 
       <div className="lab-workspace">
-        <aside className="studio-navigator">
-          <CurriculumRail
-            entries={catalogEntries}
-            activeLessonId={lesson?.id}
-            progress={studyProgress}
-            onSelect={chooseLesson}
-            onOpenMap={showStudyMap}
-          />
-        </aside>
-
         <StudioStage
           runIdentity={(lesson?.id ?? "none") + pinIdentity}
           runFrames={frames}
@@ -721,7 +693,8 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           secondary={secondaryPrimitives}
           inlineState={inlineState}
           selectedPrimitiveId={selectedPrimitiveId}
-          caseControls={caseControls}
+          codePrimitive={codeTracePrimitive}
+          showContext={showContext}
           practicing={practicing}
           verified={verification?.isValid === true}
         />
@@ -732,6 +705,28 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           className="studio-reference"
         >
           <ExecutionInspector
+            key={
+              (lesson?.id ?? "") +
+              (effectiveMobileView === "source" ? ":source" : ":trace")
+            }
+            initialReading={
+              effectiveMobileView === "source" ? "source" : "notes"
+            }
+            pastFrames={
+              !learnerModeBlocked && !practicing
+                ? frames
+                    .slice(
+                      Math.max(0, currentFrameIndex - 4),
+                      currentFrameIndex
+                    )
+                    .map((f, i) => ({
+                      frame: f,
+                      index: Math.max(0, currentFrameIndex - 4) + i,
+                    }))
+                    .reverse()
+                : undefined
+            }
+            onRevisit={scrubTo}
             lessonId={lesson?.id}
             frame={activeFrame}
             frameIndex={currentFrameIndex}
@@ -916,25 +911,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
         </div>
         <div className="studio-control-row">
           <div className="studio-transport-left">
-            <button
-              type="button"
-              className="studio-tool-button"
-              aria-label="Open problem selector"
-              onClick={() =>
-                problemSelectorCommand
-                  ? runCommand(problemSelectorCommand)
-                  : setProblemSelectorOpen(true)
-              }
-              disabled={
-                problemSelectorCommand
-                  ? commandDisabled(problemSelectorCommand, commandContext)
-                  : false
-              }
-            >
-              <SearchIcon size={18} />
-              <span>Find a lesson</span>
-              <CommandShortcutHints command={problemSelectorCommand} />
-            </button>
             {lesson && activeFrame && verification?.isValid && (
               <FramePin
                 key={lesson.id + pinIdentity}
@@ -1178,7 +1154,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
 
       <Dialog open={hotkeysOpen} onOpenChange={setHotkeysOpen}>
         <DialogContent
-          className="flex max-h-[min(90vh,40rem)] flex-col overflow-hidden p-0 sm:max-w-lg"
+          className="field-dialog flex max-h-[min(90vh,40rem)] flex-col overflow-hidden p-0 sm:max-w-lg"
           showCloseButton={false}
         >
           <DialogHeader className="border-b border-border/30 px-4 py-4">
@@ -1186,8 +1162,8 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
               <div className="min-w-0 space-y-1">
                 <DialogTitle>Commands & Shortcuts</DialogTitle>
                 <DialogDescription>
-                  The command layer drives buttons, hotkeys, and the task
-                  palette from the same action registry.
+                  Keep your eyes on the trace. Use these keys to move through a
+                  run.
                 </DialogDescription>
               </div>
               <DialogHeaderClose srLabel="Close keyboard shortcuts" />
@@ -1231,20 +1207,6 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           onApplyCustomInput={(nextRawInput) => {
             setRawInput(nextRawInput)
             applyCustomInput()
-          }}
-        />
-      ) : null}
-
-      {problemSelectorOpen ? (
-        <ProblemSelectorDialog
-          open={problemSelectorOpen}
-          onOpenChange={setProblemSelectorOpen}
-          activeLessonId={lesson?.id}
-          entries={catalogEntries}
-          shortcutHints={problemSelectorCommand?.shortcutHints}
-          onSelectLesson={(slug) => {
-            navigate(`/lessons/${slug}`)
-            setProblemSelectorOpen(false)
           }}
         />
       ) : null}

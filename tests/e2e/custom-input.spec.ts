@@ -39,7 +39,7 @@ const customInputMatrix = [
     lesson: "Maximum Depth of Binary Tree",
     primaryHeading: "Execution Tree",
     secondaryHeading: "Call Stack",
-    expectedVisibleText: "node 41",
+    expectedVisibleText: "dfs(41)",
     rawInput: JSON.stringify(
       {
         values: [41, 19, 63, 88],
@@ -89,7 +89,7 @@ const customInputMatrix = [
     lesson: "Coin Change Memo DFS",
     primaryHeading: "Execution Tree",
     secondaryHeading: "Call Stack",
-    expectedVisibleText: "22",
+    expectedVisibleText: "dfs(22)",
     rawInput: JSON.stringify(
       {
         coins: [5, 11],
@@ -144,8 +144,32 @@ for (const entry of customInputMatrix) {
     await closeCustomInput(page)
 
     await expectRuntimeReady(page, entry.primaryHeading, entry.secondaryHeading)
-    await expect(
-      page.getByText(entry.expectedVisibleText, { exact: true }).first()
-    ).toBeVisible()
+    if (entry.primaryHeading === "Execution Tree") {
+      // The debugger labels the actual active call as dfs(argument) rather
+      // than displaying a separate node/remainder value. Inspect the root
+      // call itself, not incidental matching text in the memo or notes.
+      const branch = page.locator('[data-call-view="branch"]')
+      await expect(branch).toBeVisible()
+      if (entry.lesson === "Coin Change Memo DFS") {
+        // This trace first initializes memo, then enters the root call.
+        // Do not infer a future call from the memo's preallocated keys.
+        await expect(branch.locator("[data-spatial-node]")).toHaveCount(0)
+        await expect(
+          page
+            .getByTestId("primitive-memo-table")
+            .getByText("22", { exact: true })
+        ).toBeVisible()
+        await page
+          .getByRole("button", { name: "Next frame", exact: true })
+          .click()
+      }
+      await expect(
+        branch.getByText(entry.expectedVisibleText, { exact: true }).first()
+      ).toBeVisible()
+    } else {
+      await expect(
+        page.getByText(entry.expectedVisibleText, { exact: true }).first()
+      ).toBeVisible()
+    }
   })
 }

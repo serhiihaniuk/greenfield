@@ -115,6 +115,57 @@ async function jump(page: Page, index: number) {
   await page.waitForTimeout(1000)
 }
 
+async function selectDetailedCalls(page: Page) {
+  const button = page.getByRole("button", {
+    name: "Detailed calls",
+    exact: true,
+  })
+  await button.click()
+  await expect(button).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+    "data-call-view",
+    "detail"
+  )
+  await page.waitForTimeout(1000)
+}
+
+// The original four failures were caused by these *physical camera boxes*.
+// A different shell changes the viewport coordinates needed to produce them.
+// Recalibrate via real browser resizes, not CSS forced geometry or hidden bars.
+async function calibrateCamera(
+  page: Page,
+  target: { width: number; height: number }
+) {
+  const scene = page.getByTestId("execution-tree-canvas")
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const measured = await scene.evaluate((node) => {
+      const box = node.getBoundingClientRect()
+      return { width: box.width, height: box.height }
+    })
+    const delta = {
+      width: Math.round(target.width - measured.width),
+      height: Math.round(target.height - measured.height),
+    }
+    if (!delta.width && !delta.height) break
+    const viewport = page.viewportSize()!
+    await page.setViewportSize({
+      width: viewport.width + delta.width,
+      height: viewport.height + delta.height,
+    })
+    await page.waitForTimeout(150)
+  }
+  await page.waitForTimeout(1000)
+  const box = await scene.boundingBox()
+  expect(
+    Math.abs(box!.width - target.width),
+    "reproduce original camera width"
+  ).toBeLessThanOrEqual(1)
+  expect(
+    Math.abs(box!.height - target.height),
+    "reproduce original camera height"
+  ).toBeLessThanOrEqual(1)
+}
+
 async function observeIdle(page: Page) {
   return page
     .locator(".studio-spatial-scene")
@@ -213,6 +264,7 @@ const reproduced = [
   {
     width: 2600,
     height: 1200,
+    camera: { width: 1531, height: 751 },
     dpr: 1,
     step: 140,
     reducedMotion: "no-preference",
@@ -221,6 +273,7 @@ const reproduced = [
   {
     width: 2321,
     height: 1212,
+    camera: { width: 1252, height: 763 },
     dpr: 1,
     step: 140,
     reducedMotion: "reduce",
@@ -229,6 +282,7 @@ const reproduced = [
   {
     width: 2370,
     height: 1124,
+    camera: { width: 1301, height: 675 },
     dpr: 1.25,
     step: 4,
     reducedMotion: "no-preference",
@@ -237,6 +291,7 @@ const reproduced = [
   {
     width: 2370,
     height: 1200,
+    camera: { width: 1301, height: 751 },
     dpr: 1.25,
     step: 4,
     reducedMotion: "reduce",
@@ -258,11 +313,16 @@ for (const fixture of reproduced) {
       )
       await page.goto("/lessons/coin-change")
       await verifyClassicScrollbar(page)
+      await expect(
+        page.getByRole("button", { name: "Active branch", exact: true })
+      ).toHaveAttribute("aria-pressed", "true")
       await jump(page, fixture.step)
+      await selectDetailedCalls(page)
       if (fixture.liveResize) {
         await page.setViewportSize(target)
         await page.waitForTimeout(1000)
       }
+      await calibrateCamera(page, fixture.camera)
       const result = await observeIdle(page)
       await info.attach("idle measurements", {
         body: JSON.stringify(result, null, 2),
@@ -277,6 +337,37 @@ for (const fixture of reproduced) {
       // or artificially padded camera may "fix" the oscillation by hiding it.
       expect(result.actualScroll[0]).toBeLessThanOrEqual(result.viewport[0] + 1)
       expect(result.actualScroll[1]).toBeLessThanOrEqual(result.viewport[1] + 1)
+      await page
+        .getByRole("button", { name: "Whole tree", exact: true })
+        .click()
+      await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+        "data-call-view",
+        "overview"
+      )
+      await expect(page.getByLabel("Timeline", { exact: true })).toHaveValue(
+        String(fixture.step)
+      )
+      await page.waitForTimeout(1000)
+      const overview = await observeIdle(page)
+      assertIdle(overview)
+      expect(overview.actualScroll[0]).toBeLessThanOrEqual(
+        overview.viewport[0] + 1
+      )
+      expect(overview.actualScroll[1]).toBeLessThanOrEqual(
+        overview.viewport[1] + 1
+      )
+      await page
+        .getByRole("button", { name: "Active branch", exact: true })
+        .click()
+      await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+        "data-call-view",
+        "branch"
+      )
+      await expect(page.getByLabel("Timeline", { exact: true })).toHaveValue(
+        String(fixture.step)
+      )
+      await page.waitForTimeout(1000)
+      assertIdle(await observeIdle(page))
     })
   })
 }
@@ -289,6 +380,19 @@ test("genuinely dense Coin Change keeps its intentional classic scrolling plus i
   await page.goto("/lessons/coin-change")
   await verifyClassicScrollbar(page)
   await jump(page, 140)
+  const branch = await observeIdle(page)
+  assertIdle(branch)
+  await page.getByRole("button", { name: "Whole tree", exact: true }).click()
+  await expect(page.getByTestId("execution-tree-canvas")).toHaveAttribute(
+    "data-call-view",
+    "overview"
+  )
+  await page.waitForTimeout(1000)
+  const overview = await observeIdle(page)
+  assertIdle(overview)
+  expect(overview.actualScroll[0]).toBeLessThanOrEqual(overview.viewport[0] + 1)
+  expect(overview.actualScroll[1]).toBeLessThanOrEqual(overview.viewport[1] + 1)
+  await selectDetailedCalls(page)
   const before = await observeIdle(page)
   assertIdle(before)
   expect(
@@ -334,5 +438,14 @@ test("classic fractional CSS zoom remains idle in all structural mechanism famil
     })
     await jump(page, step)
     assertIdle(await observeIdle(page))
+    if (slug === "maximum-depth") {
+      await page
+        .getByRole("button", { name: "Whole tree", exact: true })
+        .click()
+      await page.waitForTimeout(1000)
+      assertIdle(await observeIdle(page))
+      await selectDetailedCalls(page)
+      assertIdle(await observeIdle(page))
+    }
   }
 })

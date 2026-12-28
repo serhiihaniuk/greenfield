@@ -9,33 +9,42 @@ export async function selectFooterOption(
     await expect(
       page.getByRole("button", { name: "Next frame", exact: true })
     ).toBeVisible()
-    await page.locator("body").click({ position: { x: 8, y: 8 } })
-    await page.keyboard.press("E")
+    await page
+      .getByRole("button", { name: "Find algorithm", exact: true })
+      .click()
 
-    const dialog = page.getByRole("dialog", { name: "Choose a Problem" })
+    const dialog = page.getByRole("dialog", { name: "Find algorithm" })
     await expect(dialog).toBeVisible()
-    await dialog.getByPlaceholder(/search lessons/i).fill(option)
-    await dialog.getByRole("button", { name: new RegExp(option, "i") }).click()
+    await dialog.getByRole("combobox", { name: "Find algorithm" }).fill(option)
+    await dialog
+      .getByRole("listbox", { name: "Algorithms" })
+      .getByRole("option", { name: option, exact: true })
+      .click()
 
     await expect(dialog).toBeHidden()
     return
   }
 
   if (label === "Preset") {
-    await page.getByRole("button", { name: "Open preset studio" }).click({ force: true })
+    await page
+      .getByRole("button", { name: "Open preset studio" })
+      .click({ force: true })
 
     const dialog = page.getByRole("dialog", { name: "Preset Studio" })
     await expect(dialog).toBeVisible()
-    await dialog
-      .getByRole("button", { name: new RegExp(option, "i") })
-      .evaluate((element) => {
-        ;(element as HTMLButtonElement).click()
-      })
-    await dialog
-      .getByRole("button", { name: /run preset|active preset/i })
-      .evaluate((element) => {
-        ;(element as HTMLButtonElement).click()
-      })
+    const scenario = dialog
+      .getByRole("group", { name: "Input scenarios" })
+      .getByRole("button", { name: option, exact: true })
+    await scenario.click()
+    await expect(scenario).toHaveAttribute("aria-pressed", "true")
+    const run = dialog.getByRole("button", { name: "Run preset", exact: true })
+    if (await run.isVisible()) await run.click()
+    else {
+      await expect(
+        dialog.getByRole("button", { name: "Active", exact: true })
+      ).toBeDisabled()
+      await page.keyboard.press("Escape")
+    }
 
     await expect(dialog).toBeHidden()
     return
@@ -76,7 +85,9 @@ export async function closeCustomInput(page: Page) {
 }
 
 export function customInputEditor(page: Page): Locator {
-  return customInputDialog(page).getByLabel("Custom input editor", { exact: true })
+  return customInputDialog(page).getByLabel("Custom input editor", {
+    exact: true,
+  })
 }
 
 export function timelineSlider(page: Page): Locator {
@@ -102,9 +113,32 @@ export async function expectRuntimeReady(
   await expect(
     page.getByRole("heading", { name: primaryHeading, exact: true })
   ).toBeVisible()
-  await expect(
-    page.getByRole("heading", { name: secondaryHeading, exact: true })
-  ).toBeVisible()
+  const secondary = page.getByRole("heading", {
+    name: secondaryHeading,
+    exact: true,
+  })
+  // Recursion keeps a read-only summary on the main figure; detailed memory
+  // is a deliberate disclosure, not a required extra column.
+  if (secondaryHeading === "Call Stack" || secondaryHeading === "Memo Table") {
+    await expect(
+      page.getByRole("group", { name: "Working memory summary" })
+    ).toBeVisible()
+    if (!(await secondary.isVisible())) {
+      const disclosure = page.getByRole("button", {
+        name: "Working memory",
+        exact: true,
+      })
+      if (await disclosure.isVisible()) await disclosure.click()
+      else
+        await page.getByRole("button", { name: "Context", exact: true }).click()
+    }
+  } else if (!(await secondary.isVisible())) {
+    // Supporting scalar state lives in the notebook's State view. Array
+    // lessons that already render state beside the mechanism need no toggle.
+    const state = page.getByRole("button", { name: "State", exact: true })
+    if (await state.isVisible()) await state.click()
+  }
+  await expect(secondary).toBeVisible()
   await expect(page.getByText(/Runtime failure/i)).toHaveCount(0)
 }
 
@@ -130,7 +164,9 @@ export async function expectNoVerticalRegionOverflow(
     scrollHeight: node.scrollHeight,
   }))
 
-  expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + tolerance)
+  expect(metrics.scrollHeight).toBeLessThanOrEqual(
+    metrics.clientHeight + tolerance
+  )
 }
 
 export async function expectRegionMinHeight(
@@ -161,5 +197,7 @@ export async function expectPrimitiveCanvasFits(
     scrollHeight: node.scrollHeight,
   }))
 
-  expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + tolerance)
+  expect(metrics.scrollHeight).toBeLessThanOrEqual(
+    metrics.clientHeight + tolerance
+  )
 }

@@ -96,6 +96,7 @@ const cases = [
 // are intentionally excluded: the viewport of each scrollport is invariant.
 const anchors = [
   ".lab-header",
+  ".debug-toolbar",
   ".lab-workspace",
   ".studio-case",
   ".studio-stage-scroll",
@@ -109,6 +110,7 @@ const anchors = [
   ".studio-secondary > section:first-child",
   ".studio-secondary > section:nth-child(2)",
   ".studio-side > section",
+  ".field-call-tools",
   ".studio-world .studio-spatial-scene",
   ".studio-world .studio-spatial-drawing",
   ".studio-world [data-track-kind=array]",
@@ -117,14 +119,17 @@ const anchors = [
   ".studio-state-bench",
   ".studio-frame-delta",
   ".studio-scene-foot",
+  ".field-memory",
   ".studio-mobile-jumps",
   ".studio-inspector",
+  ".field-reading-tools",
   ".studio-inspector-step",
   ".studio-inspector-invariant",
   ".studio-inspector-source",
   ".studio-code-pane",
   ".studio-inspector-state",
   ".studio-adjacent-steps",
+  ".debug-history",
   ".lab-mobile-caption",
   ".lab-footer",
   ".studio-scrub-row",
@@ -151,7 +156,7 @@ async function ready(page: Page) {
 
 async function sweep(
   page: Page,
-  mode: "trace" | "source" | "context",
+  mode: "trace" | "source" | "context" | "state" | "memory",
   reverse = false
 ) {
   return page.evaluate(
@@ -180,6 +185,33 @@ async function sweep(
       const missing: string[] = []
       const errors: string[] = []
       const frameIds = new Set<string>()
+      const required = [
+        ".lab-header",
+        ".debug-toolbar",
+        ".lab-workspace",
+        ".lab-footer",
+        ".studio-scrub-row",
+        ".lab-transport",
+        ...(mode === "trace" || mode === "memory"
+          ? [
+              ".studio-case",
+              ".studio-world",
+              ".studio-stage-scroll",
+              ...(innerWidth <= 800
+                ? [".field-instruction"]
+                : [".studio-inspector-source", ".studio-code-pane"]),
+            ]
+          : mode === "context"
+            ? [".studio-secondary"]
+            : mode === "source"
+              ? [
+                  ".studio-inspector",
+                  ".studio-inspector-source",
+                  ".studio-code-pane",
+                ]
+              : [".studio-inspector", ".studio-inspector-state"]),
+        ...(mode === "memory" ? [".studio-secondary", ".field-memory"] : []),
+      ]
       const maxViewport = { width: 0, height: 0 }
       for (let i = 0; i < count; i++) {
         if (i > 0) action.click()
@@ -194,6 +226,66 @@ async function sweep(
         if (!frameId)
           errors.push(`No inspector frame for step ${expectedIndex}`)
         else frameIds.add(frameId)
+        const instruction = document.querySelector<HTMLElement>(
+          ".field-instruction [data-active-source]"
+        )
+        const activeLine = document.querySelector<HTMLElement>(
+          ".studio-code-pane [aria-current=step]"
+        )
+        // The new pinned instruction and the verified source listing must
+        // still describe the identical active instruction, including when a
+        // reader switches to the State/context pane.
+        if (!instruction?.dataset.activeSource || !activeLine)
+          errors.push(`Missing active source at step ${expectedIndex}`)
+        else {
+          const lineId = instruction.dataset.activeSource
+          const inspectorId = document
+            .querySelector(".studio-inspector-line")
+            ?.textContent?.trim()
+          const listingId = activeLine.dataset.codeLine
+          const sourceText = activeLine
+            .querySelector(".studio-code-text")
+            ?.textContent?.trim()
+          if (
+            inspectorId !== lineId ||
+            listingId !== lineId ||
+            sourceText !== instruction.textContent?.trim()
+          )
+            errors.push(
+              `Source/step disagreement at step ${expectedIndex}: ${lineId} vs ${inspectorId} vs ${listingId}`
+            )
+        }
+        const toolbar = document
+          .querySelector(".debug-toolbar")
+          ?.getBoundingClientRect()
+        if (!toolbar || toolbar.height > 52)
+          errors.push(`Merged toolbar exceeds 52px at step ${expectedIndex}`)
+        // In ordinary desktop Explain, the visible source listing is the
+        // current execution marker. The standalone strip is reserved for
+        // phone Trace/Focus, so it must not allocate redundant desktop height.
+        if (innerWidth > 800 && (mode === "trace" || mode === "memory")) {
+          const box = activeLine?.getBoundingClientRect()
+          const port = activeLine
+            ?.closest(".studio-code-pane")
+            ?.getBoundingClientRect()
+          if (
+            !box ||
+            !port ||
+            !box.height ||
+            box.top < port.top - 2 ||
+            box.bottom > port.bottom + 2 ||
+            box.top < -1 ||
+            box.bottom > innerHeight + 1
+          )
+            errors.push(`Current source row clipped at step ${expectedIndex}`)
+        }
+        for (const selector of required) {
+          const box = document.querySelector(selector)?.getBoundingClientRect()
+          if (!box || box.width <= 0 || box.height <= 0)
+            errors.push(
+              `Required ${mode} region absent at step ${expectedIndex}: ${selector}`
+            )
+        }
         maxViewport.width = Math.max(
           maxViewport.width,
           document.documentElement.scrollWidth
@@ -318,19 +410,61 @@ for (const viewport of viewports) {
           const report = await sweep(page, "trace")
           reports.push({ scenario: preset.label, ...report })
           check(report, preset.label + " trace", viewport)
-          // Phone code gets its own anchored workspace. Walk the SAME verified
-          // run backwards through each code/state frame without changing input.
+          // Explicit reading tabs and disclosed working memory must retain
+          // the same full-run stability contract; no silently omitted state
+          // coverage just because it is not shown in the default notebook.
+          const slider = timelineSlider(page)
+          const rewind = async () => {
+            await slider.fill("0")
+            await expect(slider).toHaveValue("0")
+          }
+          const end = async () => {
+            await slider.fill(String(report.count - 1))
+            await expect(slider).toHaveValue(String(report.count - 1))
+          }
+          const memoryDisclosure = page.getByRole("button", {
+            name: "Working memory",
+            exact: true,
+          })
+          if (viewport.width > 390 && (await memoryDisclosure.isVisible())) {
+            await memoryDisclosure.click()
+            await end()
+            const memory = await sweep(page, "memory", true)
+            reports.push({ scenario: preset.label, ...memory })
+            check(memory, preset.label + " working memory", viewport)
+            await page
+              .getByRole("button", { name: "Hide working memory" })
+              .click()
+          }
           if (viewport.width === 390) {
             await page.getByRole("button", { name: "Code & state" }).click()
+            await end()
             const code = await sweep(page, "source", true)
             reports.push({ scenario: preset.label, ...code })
             check(code, preset.label + " source", viewport)
+          }
+          const stateTab = page.getByRole("button", {
+            name: "State",
+            exact: true,
+          })
+          if (await stateTab.isVisible()) {
+            await stateTab.click()
+            await rewind()
+            const state = await sweep(page, "state")
+            reports.push({ scenario: preset.label, ...state })
+            check(state, preset.label + " state", viewport)
+            await page
+              .getByRole("button", { name: "Explain", exact: true })
+              .click()
+          }
+          if (viewport.width === 390) {
             const contextTab = page.getByRole("button", {
               name: "Context",
               exact: true,
             })
             if (await contextTab.count()) {
               await contextTab.click()
+              await rewind()
               const context = await sweep(page, "context")
               reports.push({ scenario: preset.label, ...context })
               check(context, preset.label + " context", viewport)
@@ -340,7 +474,6 @@ for (const viewport of viewports) {
               .click()
           }
           // Slider jumps and a backwards step still operate on identical run.
-          const slider = timelineSlider(page)
           const middle = Math.floor((report.count - 1) / 2)
           if (report.count > 1) {
             await slider.fill(String(Math.max(1, middle)))
@@ -384,6 +517,8 @@ test("autoplay and pause hold the stage/transport anchors under normal motion", 
       ".studio-after",
       ".studio-spatial-scene",
       ".studio-inspector-source",
+      ".debug-toolbar",
+      ".studio-inspector-step",
       ".lab-footer",
     ]
     const ranges = Object.fromEntries(

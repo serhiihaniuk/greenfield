@@ -1,7 +1,6 @@
-import { ArrowRight, BookOpen, CornerDownRight, RotateCcw } from "lucide-react"
-
+import { useId, useRef, useState } from "react"
+import { ChevronRight, Search } from "lucide-react"
 import type { CatalogEntry } from "@/domains/lessons/catalog"
-import { Button } from "@/shared/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -11,10 +10,8 @@ import {
 } from "@/shared/ui/dialog"
 import { buildStudySequences } from "./field-notes"
 import type { StudyProgress } from "./progress"
-import "./study-map.css"
-import "./studio-learning.css"
 
-interface StudyMapProps {
+interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   entries: readonly CatalogEntry[]
@@ -22,222 +19,184 @@ interface StudyMapProps {
   onChoose: (slug: string) => void
   progress: StudyProgress
 }
-
-export function StudyMap({
-  open,
-  onOpenChange,
+const titles: Record<string, string> = {
+  "maximum-depth": "Maximum depth",
+  "coin-change": "Coin change",
+  "word-break": "Word break",
+  "house-robber": "House robber",
+  "tree-dfs-traversal": "Tree DFS",
+  "graph-bfs": "Graph BFS",
+  "rotting-oranges": "Rotting oranges",
+  "binary-search": "Binary search",
+  "heap-top-k": "Top K with a heap",
+  "sliding-window-maximum": "Sliding window maximum",
+}
+const groupNames: Record<string, string> = {
+  dp: "Recursion & DP",
+  traversal: "Trees & graphs",
+  selection: "Search & selection",
+}
+export function StudyMap(p: Props) {
+  return (
+    <Dialog open={p.open} onOpenChange={p.onOpenChange}>
+      {p.open && <Finder {...p} />}
+    </Dialog>
+  )
+}
+function Finder({
   entries,
   activeLessonId,
   onChoose,
+  onOpenChange,
   progress,
-}: StudyMapProps) {
-  const groups = buildStudySequences(entries)
-  const ordered = groups.flatMap((group) => group.lessons)
-  const review = ordered.filter(({ entry }) => {
-    const score = progress.lessons[entry.id]?.lastScore
-    return score && score.correct < score.total
-  })
-  const unpracticed = ordered.find(
-    ({ entry }) => !progress.lessons[entry.id]?.completedRuns
-  )
-
+}: Props) {
+  const input = useRef<HTMLInputElement>(null),
+    listId = useId()
+  const [query, setQuery] = useState(""),
+    [highlight, setHighlight] = useState<string | null>(null)
+  const groups = buildStudySequences(entries),
+    terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const filter = (entry: CatalogEntry, category: string) =>
+    terms.every((t) =>
+      [entry.title, entry.slug, titles[entry.id], category]
+        .join(" ")
+        .toLowerCase()
+        .includes(t)
+    )
+  const filtered = groups
+    .map((g) => ({
+      ...g,
+      lessons: g.lessons.filter(({ entry }) =>
+        filter(entry, groupNames[g.id] ?? g.title)
+      ),
+    }))
+    .filter((g) => g.lessons.length)
+  const matches = filtered.flatMap((g) => g.lessons.map((l) => l.entry))
+  const active =
+    matches.find((e) => e.id === highlight) ??
+    (!query ? matches.find((e) => e.id === activeLessonId) : undefined) ??
+    matches[0]
+  const practiced = entries.filter((e) => progress.lessons[e.id]?.completedRuns)
   function choose(slug: string) {
     onOpenChange(false)
     onChoose(slug)
   }
-
+  function point(index: number) {
+    const entry = matches[index]
+    if (!entry) return
+    setHighlight(entry.id)
+    document
+      .getElementById(listId + entry.id)
+      ?.scrollIntoView?.({ block: "nearest" })
+  }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="study-map" showCloseButton={false}>
-        <header className="study-map-header">
-          <div className="study-map-heading">
-            <div className="study-map-kicker">
-              <BookOpen size={15} aria-hidden="true" />
-              Interview field guide
-            </div>
-            <DialogTitle className="study-map-title">Study map</DialogTitle>
-            <DialogDescription className="study-map-subtitle">
-              Learn a pattern, predict what happens next, and revisit what
-              didn't stick.
-            </DialogDescription>
-          </div>
-          <DialogHeaderClose
-            srLabel="Close study map"
-            className="study-map-close"
-          />
-        </header>
-
-        <div className="study-map-body">
-          <aside className="study-map-review" aria-label="Practice and review">
-            <div className="study-map-kicker">Review notebook</div>
-            {review.length > 0 ? (
-              <>
-                <h3>Revisit a missed prediction</h3>
-                <p>
-                  These lessons had misses on your last completed practice. Open
-                  one and use Predict again.
-                </p>
-                <ul className="study-map-review-list">
-                  {review.map(({ entry }) => {
-                    const score = progress.lessons[entry.id].lastScore
-                    return (
-                      <li key={entry.id}>
-                        <Button
-                          className="study-map-review-link"
-                          variant="outline"
-                          onClick={() => choose(entry.slug)}
-                        >
-                          <RotateCcw size={14} aria-hidden="true" />
-                          <span>{entry.title}</span>
-                          <span className="study-map-missed">
-                            {score.correct}/{score.total}
-                          </span>
-                        </Button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </>
-            ) : unpracticed ? (
-              <>
-                <h3>
-                  {ordered.some(
-                    ({ entry }) => progress.lessons[entry.id]?.completedRuns
-                  )
-                    ? "Try a new pattern"
-                    : "Start with a subproblem"}
-                </h3>
-                <p>
-                  No missed predictions from completed practice runs to review.
-                  Try predicting the next change before revealing it.
-                </p>
-                <Button
-                  className="study-map-next"
-                  variant="outline"
-                  onClick={() => choose(unpracticed.entry.slug)}
-                >
-                  <span>{unpracticed.entry.title}</span>
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Button>
-              </>
-            ) : (
-              <>
-                <h3>
-                  {ordered.length
-                    ? "No current review items"
-                    : "No available lessons"}
-                </h3>
-                <p>
-                  {ordered.length
-                    ? "No misses on your latest completed runs. Try another verified example without looking at the code."
-                    : "Choose from a lesson when one is available in the catalog."}
-                </p>
-              </>
-            )}
-          </aside>
-
-          <section
-            className="study-map-sequences"
-            aria-label="Learning sequences"
+    <DialogContent
+      className="debug-finder"
+      showCloseButton={false}
+      initialFocus={input}
+    >
+      <DialogTitle className="sr-only">Find algorithm</DialogTitle>
+      <DialogDescription className="sr-only">
+        Search and open a problem. Use the arrow keys to choose and Enter to
+        open.
+      </DialogDescription>
+      <div className="debug-find-head">
+        <Search size={19} aria-hidden="true" />
+        <input
+          ref={input}
+          role="combobox"
+          aria-label="Find algorithm"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={active ? listId + active.id : undefined}
+          autoComplete="off"
+          placeholder="Find an algorithm…"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setHighlight(null)
+          }}
+          onKeyDown={(e) => {
+            const i = matches.findIndex((a) => a.id === active?.id),
+              n = matches.length
+            if (!n) return
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault()
+              point((i + (e.key === "ArrowDown" ? 1 : n - 1)) % n)
+            } else if (e.key === "Enter" && active) {
+              e.preventDefault()
+              choose(active.slug)
+            }
+          }}
+        />
+        <DialogHeaderClose srLabel="Close algorithm finder" />
+      </div>
+      <div
+        id={listId}
+        role="listbox"
+        aria-label="Algorithms"
+        className="debug-find-list"
+      >
+        {filtered.map((g) => (
+          <div
+            role="group"
+            key={g.id}
+            aria-labelledby={listId + g.id + "-group"}
           >
-            {groups.map((group, index) => (
-              <section
-                key={group.id}
-                className="study-map-sequence"
-                aria-labelledby={`study-map-${group.id}`}
+            <h3 id={listId + g.id + "-group"}>{groupNames[g.id] ?? g.title}</h3>
+            {g.lessons.map(({ entry }) => (
+              <button
+                type="button"
+                tabIndex={-1}
+                role="option"
+                key={entry.id}
+                id={listId + entry.id}
+                aria-label={entry.title}
+                aria-current={entry.id === activeLessonId ? "page" : undefined}
+                aria-selected={entry === active}
+                onPointerMove={() => setHighlight(entry.id)}
+                onClick={() => choose(entry.slug)}
               >
-                <div className="study-map-sequence-heading">
-                  <span className="study-map-number" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3 id={`study-map-${group.id}`}>{group.title}</h3>
-                    <p>{group.premise}</p>
-                  </div>
-                </div>
-                <ol className="study-map-lessons">
-                  {group.lessons.map(({ entry, note }) => {
-                    const current = entry.id === activeLessonId
-                    const evidence = progress.lessons[entry.id]
-                    const needsReview =
-                      evidence &&
-                      evidence.lastScore.correct < evidence.lastScore.total
-                    return (
-                      <li key={entry.id}>
-                        <button
-                          className="study-map-lesson"
-                          type="button"
-                          onClick={() => choose(entry.slug)}
-                          aria-current={current ? "page" : undefined}
-                        >
-                          <div className="study-map-lesson-main">
-                            <div className="study-map-lesson-heading">
-                              <strong>{entry.title}</strong>
-                              {current ? (
-                                <span className="study-map-current">
-                                  Current lesson
-                                </span>
-                              ) : null}
-                            </div>
-                            <span className="study-map-reason">
-                              {note.reason}
-                            </span>
-                            <span className="study-map-anchor">
-                              <CornerDownRight size={14} aria-hidden="true" />
-                              <span>
-                                <b>Anchor.</b> {note.anchor}
-                              </span>
-                            </span>
-                          </div>
-                          <div className="study-map-evidence">
-                            {evidence?.completedRuns ? (
-                              <>
-                                <span
-                                  className={
-                                    needsReview
-                                      ? "study-map-missed"
-                                      : "study-map-correct"
-                                  }
-                                >
-                                  {needsReview ? "Review" : "Practiced"}
-                                </span>
-                                <span>
-                                  Last {evidence.lastScore.correct}/
-                                  {evidence.lastScore.total} · Best{" "}
-                                  {evidence.bestScore.correct}/
-                                  {evidence.bestScore.total}
-                                </span>
-                              </>
-                            ) : (
-                              <span>Not practiced</span>
-                            )}
-                            <ArrowRight size={16} aria-hidden="true" />
-                          </div>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </section>
+                <span>{titles[entry.id] ?? entry.title}</span>
+                {entry.id === activeLessonId ? (
+                  <small>Current</small>
+                ) : progress.lessons[entry.id]?.completedRuns ? (
+                  <small>Practiced</small>
+                ) : null}
+                {entry === active && (
+                  <ChevronRight size={14} aria-hidden="true" />
+                )}
+              </button>
             ))}
-          </section>
-          <aside className="study-map-notes" aria-label="Interview checklist">
-            <div className="study-map-checklist">
-              <h3>Before you write code</h3>
-              <ol>
-                <li>Name what the state means.</li>
-                <li>Say what stays true after each step.</li>
-                <li>Explain the base case or stopping rule.</li>
-                <li>Test one counterexample.</li>
-              </ol>
-            </div>
-            <p className="study-map-local">
-              Scores reflect completed prediction exercises in this browser, not
-              interview readiness.
-            </p>
-          </aside>
-        </div>
-      </DialogContent>
-    </Dialog>
+          </div>
+        ))}
+      </div>
+      {!matches.length && (
+        <p role="status" className="debug-find-empty">
+          No matching algorithms. Try another name.
+        </p>
+      )}
+      {practiced.length > 0 && (
+        <details className="debug-find-history">
+          <summary>Practice history</summary>
+          <ul>
+            {practiced.map((entry) => {
+              const p = progress.lessons[entry.id]
+              return (
+                <li key={entry.id}>
+                  <button onClick={() => choose(entry.slug)}>
+                    <b>{titles[entry.id] ?? entry.title}</b>
+                    <span>
+                      Last {p.lastScore.correct}/{p.lastScore.total} · Best{" "}
+                      {p.bestScore.correct}/{p.bestScore.total}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </details>
+      )}
+    </DialogContent>
   )
 }

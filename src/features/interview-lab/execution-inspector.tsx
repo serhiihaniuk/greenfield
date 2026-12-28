@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react"
 import {
   ChevronDown,
   ChevronUp,
@@ -11,7 +17,8 @@ import type { PrimitiveFrameState } from "@/entities/visualization/types"
 import { PrimitiveRenderer } from "@/shared/visualization/primitive-renderer"
 import { NarrationSegments } from "@/shared/visualization/views/narration-view"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
-import { getFieldNote } from "./field-notes"
+import { mechanismReason, splitEvidence, stepLens } from "./step-lens"
+import { getFieldNote, getPlate } from "./field-notes"
 import "./studio-learning.css"
 
 interface ExecutionInspectorProps {
@@ -25,6 +32,9 @@ interface ExecutionInspectorProps {
   selectedPrimitiveId?: string
   previousFrame?: Frame
   nextFrame?: Frame
+  initialReading?: "source" | "notes"
+  pastFrames?: { index: number; frame: Frame }[]
+  onRevisit?: (index: number) => void
   practicing?: boolean
 }
 
@@ -79,10 +89,12 @@ function useInspectorScroll<T extends HTMLElement>(
     observer?.observe(port)
     const animation = requestAnimationFrame(update)
     port.addEventListener("scroll", update, { passive: true })
+    port.addEventListener("toggle", update, true)
     return () => {
       cancelAnimationFrame(animation)
       observer?.disconnect()
       port.removeEventListener("scroll", update)
+      port.removeEventListener("toggle", update, true)
     }
   }, [ref, frame, reset])
   const advance = () => {
@@ -138,8 +150,20 @@ export function ExecutionInspector({
   previousFrame,
   nextFrame,
   practicing,
+  initialReading = "notes",
+  pastFrames,
+  onRevisit,
 }: ExecutionInspectorProps) {
+  const [reading, setReading] = useState<"notes" | "source" | "state">(
+    initialReading
+  )
+  const plate = getPlate(lessonId)
+  const changes = !blockedMessage ? stepLens(previousFrame, frame) : []
   const note = lessonId ? getFieldNote(lessonId) : undefined
+  const extraReason = !blockedMessage
+    ? mechanismReason(lessonId, frame, previousFrame)
+    : ""
+  const split = !blockedMessage ? splitEvidence(lessonId, frame) : undefined
   const narration = frame?.narration
   const showFrame = frame && narration && !blockedMessage
   const normalize = (text: string) =>
@@ -179,8 +203,14 @@ export function ExecutionInspector({
     <aside
       className="studio-inspector"
       aria-label="Execution inspector"
+      style={
+        {
+          "--debug-code-lines": codePrimitive?.data.lines.length ?? 12,
+        } as CSSProperties
+      }
       data-testid="reference-column"
       data-has-state={Boolean(statePrimitives?.length)}
+      data-reading={reading}
     >
       <div className="studio-rail-head">
         <span className="studio-eyebrow">Execution</span>
@@ -190,6 +220,41 @@ export function ExecutionInspector({
             : "—"}
         </span>
       </div>
+      {!blockedMessage && (
+        <>
+          <div
+            className="field-reading-tools"
+            role="group"
+            aria-label="Notebook view"
+          >
+            <button
+              type="button"
+              aria-pressed={reading === "notes"}
+              onClick={() => setReading("notes")}
+            >
+              Explain
+            </button>
+            {codePrimitive && (
+              <button
+                type="button"
+                aria-pressed={reading === "source"}
+                onClick={() => setReading("source")}
+              >
+                Full source
+              </button>
+            )}
+            {!!statePrimitives?.length && (
+              <button
+                type="button"
+                aria-pressed={reading === "state"}
+                onClick={() => setReading("state")}
+              >
+                State
+              </button>
+            )}
+          </div>
+        </>
+      )}
       {blockedMessage ? (
         <div className="studio-inspector-blocked">
           <ShieldAlert size={18} />
@@ -227,39 +292,74 @@ export function ExecutionInspector({
                 />
               )}
             </h2>
+            {changes.length > 0 && (
+              <div
+                className="field-changes"
+                aria-label="What changed since the previous step"
+              >
+                {changes.slice(0, 1).map((d, i) => (
+                  <div key={d.label + i}>
+                    <span>{d.label}</span>
+                    <p>
+                      <span className="sr-only">Before: </span>
+                      <s>{d.before}</s>
+                      <i aria-hidden="true"> → </i>
+                      <span className="sr-only">Now: </span>
+                      <strong>{d.after}</strong>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
             {showReason && narration.reason ? (
               <p className="studio-step-reason">
                 <Clause clause={narration.reason} />
               </p>
             ) : null}
-            {narration.evidence.length > 0 && (
-              <dl className="studio-inspector-evidence">
-                {narration.evidence.map((evidence) => (
-                  <div key={evidence.id}>
-                    <dt>{evidence.label}</dt>
-                    <dd>
-                      {evidence.tokenStyle ? (
-                        <ExecutionTokenMark
-                          label={evidence.value}
-                          style={evidence.tokenStyle}
-                          variant="text"
-                        />
-                      ) : (
-                        evidence.value
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+            {!showReason && extraReason && (
+              <p className="studio-step-reason">{extraReason}</p>
             )}
-            {showImplication && narration.implication ? (
-              <div className="studio-inspector-next">
-                <CornerDownRight aria-hidden="true" size={14} />
-                <p>
-                  <Clause clause={narration.implication} />
-                </p>
-              </div>
-            ) : null}
+            {split && (
+              <p className="field-split" aria-label="Tested split">
+                <code>{split.slice}</code>
+                <span>
+                  {split.prefix} · {split.match}
+                </span>
+              </p>
+            )}
+            {(narration.evidence.length > 0 || showImplication) && (
+              <details className="field-step-detail">
+                <summary>Step details</summary>
+                {narration.evidence.length > 0 && (
+                  <dl className="studio-inspector-evidence">
+                    {narration.evidence.map((evidence) => (
+                      <div key={evidence.id}>
+                        <dt>{evidence.label}</dt>
+                        <dd>
+                          {evidence.tokenStyle ? (
+                            <ExecutionTokenMark
+                              label={evidence.value}
+                              style={evidence.tokenStyle}
+                              variant="text"
+                            />
+                          ) : (
+                            evidence.value
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {showImplication && narration.implication ? (
+                  <div className="studio-inspector-next">
+                    <CornerDownRight aria-hidden="true" size={14} />
+                    <p>
+                      <Clause clause={narration.implication} />
+                    </p>
+                  </div>
+                ) : null}
+              </details>
+            )}
           </div>
         </section>
       ) : (
@@ -272,19 +372,20 @@ export function ExecutionInspector({
 
       {note && (
         <section className="studio-inspector-invariant" aria-label="Invariant">
-          <div className="studio-section-heading">
-            <h3>Invariant</h3>
-            <ScrollAffordance {...invariantScroll} label="invariant" />
-          </div>
-          <p
-            tabIndex={0}
-            ref={invariantContent}
-            data-scroll-state={invariantScroll.location}
-          >
-            {invariantRepeatsHeadline
-              ? "Stated in the current step."
-              : note.anchor}
-          </p>
+          <details className="debug-rule">
+            <summary title={plate.question}>Invariant</summary>
+            <div className="field-invariant-copy" data-invariant={note.anchor}>
+              <p
+                tabIndex={0}
+                ref={invariantContent}
+                data-scroll-state={invariantScroll.location}
+              >
+                {invariantRepeatsHeadline
+                  ? "Stated in the current step."
+                  : note.anchor}
+              </p>
+            </div>
+          </details>
         </section>
       )}
       {!blockedMessage && codePrimitive && (
@@ -332,6 +433,32 @@ export function ExecutionInspector({
           </div>
         </section>
       ) : null}
+      {showFrame && !practicing && pastFrames && onRevisit && (
+        <section
+          className="debug-history"
+          aria-label="Previous executed instructions"
+        >
+          <h3>Recent instructions</h3>
+          {pastFrames.length ? (
+            <ol>
+              {pastFrames.map(({ index, frame: f }) => (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    onClick={() => onRevisit(index)}
+                    title={`Revisit step ${index + 1}`}
+                  >
+                    <code>{f.codeLine}</code>
+                    <span>{f.narration.summary}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>The trace starts here.</p>
+          )}
+        </section>
+      )}
       {showFrame && (
         <details className="studio-adjacent-steps">
           <summary>

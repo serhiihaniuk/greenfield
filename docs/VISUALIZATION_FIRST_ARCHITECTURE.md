@@ -1119,3 +1119,13 @@ The correct architecture for this product is:
 One-sentence definition:
 
 **A verification-gated visualization system for when normal explanations fail.**
+
+## Compact execution debugger
+
+A lesson URL is a companion to a problem, not another curriculum. A single toolbar selects the algorithm and case. On a desktop the mechanism and the actual highlighted line sit side by side, with the current change and reason visible. On a phone the exact instruction stays with the picture; the full listing remains one tab away. Use neutral work surfaces in both themes. Color signals algorithm state, not the product name.
+
+The mechanism, working memory, source and explanation always use the same verified frame. The step lens compares the current and preceding projected primitives only. It never simulates another solve, predicts a future call, or manufactures a change on a no-op. A call tree begins with a centered, readable current branch. Whole tree exposes all current calls; Detailed calls keeps its native-pixel, locally pannable camera. All views measure the scrollport, never the drawing.
+
+Find algorithm (E) is a single searchable, keyboard-operated index: ten short names, light grouping, no course map. Completed prediction history is available only when there is a record. Custom examples, exact-frame pins and verified prediction/replay remain optional supporting tools.
+
+Design reference: [Anthropic frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design), used as a public reference for contextual hierarchy, not installed or executed. The interaction design favors the learner's explicit need for a debugger over a decorative identity.

@@ -81,13 +81,29 @@ for (const viewport of [
       await page.goto(`/lessons/${lesson}`)
       const next = page.getByRole("button", { name: "Next frame", exact: true })
       await expect(next).toBeVisible()
-      if (
-        viewport.width === 390 &&
-        (lesson === "maximum-depth" || lesson === "coin-change")
-      )
-        await page.getByRole("button", { name: "Context", exact: true }).click()
+      if (lesson === "maximum-depth" || lesson === "coin-change") {
+        await expect(
+          page.getByRole("group", { name: "Working memory summary" })
+        ).toBeVisible()
+        const disclosure = page.getByRole("button", {
+          name: "Working memory",
+          exact: true,
+        })
+        if (viewport.width === 390)
+          await page
+            .getByRole("button", { name: "Context", exact: true })
+            .click()
+        else await disclosure.click()
+        await expect(page.getByTestId("primitive-call-stack")).toBeVisible()
+      } else if (viewport.width !== 390) {
+        const state = page.getByRole("button", { name: "State", exact: true })
+        if (await state.isVisible()) await state.click()
+      }
       const timeline = page.getByRole("slider", { name: "Timeline" })
       await expect(timeline).toBeVisible()
+      await page.evaluate(async () => {
+        await document.fonts.ready
+      })
       const first: Record<string, number[]> = {}
       let count = 0
       while (true) {

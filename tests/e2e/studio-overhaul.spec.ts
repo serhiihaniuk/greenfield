@@ -18,9 +18,7 @@ async function goToStep(page: Page, slug: string, requested: number) {
   const slider = page.getByRole("slider", { name: "Timeline" })
   await expect(slider).toBeVisible()
   const step = Math.min(requested, Number(await slider.getAttribute("max")))
-  await slider.focus()
-  await page.keyboard.press("Home")
-  for (let i = 0; i < step; i++) await page.keyboard.press("ArrowRight")
+  await slider.fill(String(step))
   await expect(slider).toHaveValue(String(step))
 }
 
@@ -71,6 +69,30 @@ for (const viewport of [
             ".studio-spatial-node,.studio-grid-cell,.mechanism-cell,.boundary-symbol"
           )
           const n = node?.getBoundingClientRect()
+          const branch = box.querySelector('[data-call-view="branch"]')
+          const callPort = branch?.getBoundingClientRect()
+          const callNodes = branch
+            ? Array.from(
+                branch.querySelectorAll<HTMLElement>("[data-spatial-node]")
+              ).map((call) => {
+                const b = call.getBoundingClientRect()
+                const label = call.querySelector(".notebook-call-argument")!
+                return {
+                  width: b.width,
+                  height: b.height,
+                  fontSize: parseFloat(getComputedStyle(label).fontSize),
+                  visible:
+                    b.left >= callPort!.left - 1 &&
+                    b.right <= callPort!.right + 1 &&
+                    b.top >= callPort!.top - 1 &&
+                    b.bottom <= callPort!.bottom + 1,
+                  described: Boolean(
+                    call.getAttribute("aria-label") && call.title
+                  ),
+                  focus: call.dataset.callFocus === "true",
+                }
+              })
+            : []
           return {
             viewportWidth: document.documentElement.scrollWidth,
             viewportHeight: document.documentElement.scrollHeight,
@@ -80,6 +102,7 @@ for (const viewport of [
             stageHeight: s.height,
             nodeWidth: n?.width ?? 0,
             nodeHeight: n?.height ?? 0,
+            callNodes,
             nodeVisible: n
               ? n.right > w.left &&
                 n.left < w.right &&
@@ -92,15 +115,60 @@ for (const viewport of [
         expect(bounds.viewportHeight).toBeLessThanOrEqual(viewport.height + 1)
         expect(bounds.worldWidth).toBeGreaterThan(bounds.stageWidth * 0.63)
         expect(bounds.worldHeight).toBeGreaterThan(bounds.stageHeight * 0.34)
-        if (bounds.nodeWidth > 0) {
+        if (lesson.kind === "call-tree") {
+          // The default branch is deliberately compact, but its actual
+          // focus remains large/readable and physically visible. All-call
+          // history and native detail retain their independent full-run gates.
+          expect(bounds.callNodes.length).toBeGreaterThan(0)
+          const focused = bounds.callNodes.filter((call) => call.focus)
+          expect(focused).toHaveLength(1)
+          expect(focused[0].visible).toBe(true)
+          for (const call of bounds.callNodes) {
+            expect(call.width).toBeGreaterThanOrEqual(92)
+            expect(call.height).toBeGreaterThanOrEqual(56)
+            expect(call.fontSize).toBeGreaterThanOrEqual(16)
+            expect(call.described).toBe(true)
+          }
+          await expect(
+            page.getByRole("button", { name: "Active branch" })
+          ).toHaveAttribute("aria-pressed", "true")
+          await expect(
+            page.getByRole("button", { name: "Whole tree" })
+          ).toBeVisible()
+          await expect(
+            page.getByRole("button", { name: "Detailed calls" })
+          ).toBeVisible()
+          await expect(
+            page.getByRole("group", { name: "Working memory summary" })
+          ).toBeVisible()
+        } else if (bounds.nodeWidth > 0) {
           expect(bounds.nodeWidth).toBeGreaterThanOrEqual(40)
           expect(bounds.nodeHeight).toBeGreaterThanOrEqual(36)
-          // Dense recursion/graph may intentionally pan inside its own scene,
-          // so an arbitrary first authored node need not be visible.
           if (lesson.kind === "array" || lesson.kind === "sequence")
             expect(bounds.nodeVisible).toBe(true)
         }
+        // The real current line is the desktop execution label; the
+        // standalone copy is deliberately hidden outside Focus/mobile.
+        await expect(page.locator(".debug-toolbar")).toBeVisible()
+        expect(
+          (await page.locator(".debug-toolbar").boundingBox())!.height
+        ).toBeLessThanOrEqual(52)
+        await expect(page.locator(".field-titleband")).toHaveCount(0)
+        const finder = page.getByRole("button", { name: "Find algorithm" })
+        await expect(finder).toBeVisible()
+        await expect(
+          page.getByRole("heading", { level: 1 })
+        ).toHaveAccessibleName((await finder.innerText()).trim())
+        const instruction = page.locator("[data-active-source]")
+        await expect(instruction).toBeHidden()
         await sourceLineIsVisible(page)
+        const activeSource = page.locator(
+          ".studio-code-pane [aria-current=step]"
+        )
+        expect(await activeSource.getAttribute("data-code-line")).toBe(
+          await instruction.getAttribute("data-active-source")
+        )
+        await expect(activeSource.locator(".studio-code-text")).not.toBeEmpty()
         await expect(page.getByText(/Runtime failure/i)).toHaveCount(0)
       })
     }
@@ -118,7 +186,14 @@ test("all ten lesson worlds and code are accessible on a phone without page over
       await goToStep(page, lesson.slug, lesson.step)
       await expect(
         page.getByRole("navigation", { name: "Curriculum" })
-      ).toBeHidden()
+      ).toHaveCount(0)
+      await expect(
+        page.getByRole("button", { name: "Find algorithm" })
+      ).toBeVisible()
+      expect(
+        (await page.locator(".debug-toolbar").boundingBox())!.height
+      ).toBeLessThanOrEqual(52)
+      await expect(page.locator("[data-active-source]")).toBeVisible()
       await expect(page.getByTestId("studio-world")).toBeVisible()
       await expect(
         page
@@ -143,7 +218,7 @@ test("all ten lesson worlds and code are accessible on a phone without page over
   }
 })
 
-test("focus, curriculum navigation and speed preserve a verified trace", async ({
+test("focus, searchable algorithm switcher and speed preserve a verified trace", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -152,22 +227,46 @@ test("focus, curriculum navigation and speed preserve a verified trace", async (
   const before = await slider.inputValue()
   const world = page.getByTestId("studio-world")
   const initialWidth = (await world.boundingBox())!.width
+  const finder = page.getByRole("button", { name: "Find algorithm" })
+  const instruction = page.locator("[data-active-source]")
+  await expect(
+    page.getByRole("navigation", { name: "Curriculum" })
+  ).toHaveCount(0)
+  await expect(finder).toBeVisible()
+  await expect(instruction).toBeHidden()
   await page.getByRole("button", { name: "Focus visualization" }).click()
   expect((await world.boundingBox())!.width).toBeGreaterThan(
     initialWidth * 1.25
   )
+  await expect(instruction).toBeVisible()
   await expect(slider).toHaveValue(before)
   await page.getByRole("button", { name: "Exit focus mode" }).click()
   await sourceLineIsVisible(page)
-  await page.getByRole("button", { name: "Toggle curriculum rail" }).click()
+  await expect(instruction).toBeHidden()
+  await finder.click()
+  const dialog = page.getByRole("dialog", { name: "Find algorithm" })
+  const search = dialog.getByRole("combobox", { name: "Find algorithm" })
   await expect(
-    page.getByRole("navigation", { name: "Curriculum" })
-  ).toBeHidden()
+    dialog.getByRole("listbox", { name: "Algorithms" }).getByRole("option")
+  ).toHaveCount(10)
+  await expect(
+    dialog.getByRole("option", { name: "Binary Search", exact: true })
+  ).toHaveAttribute("aria-current", "page")
+  await expect(
+    dialog.getByText("Practice history", { exact: true })
+  ).toHaveCount(0)
+  await search.fill("does not exist")
+  await expect(dialog.getByRole("status")).toContainText(
+    "No matching algorithms"
+  )
+  await search.press("Escape")
+  await expect(dialog).toBeHidden()
   await expect(slider).toHaveValue(before)
-  await page.getByRole("button", { name: "Toggle curriculum rail" }).click()
-  const rail = page.getByRole("navigation", { name: "Curriculum" })
-  await expect(rail).toBeVisible()
-  await rail.getByRole("button", { name: /Word Break/ }).click()
+  await finder.click()
+  await search.fill("Word Break")
+  await expect(dialog.getByRole("option")).toHaveCount(1)
+  await search.press("Enter")
+  await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/\/lessons\/word-break$/)
   await expect(slider).toHaveValue("0")
   await page.getByRole("combobox", { name: "Playback speed" }).click()

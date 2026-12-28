@@ -1,11 +1,6 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactNode,
-  type KeyboardEvent,
-} from "react"
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react"
 import type { Frame } from "@/domains/projection/types"
+import type { CodeTracePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type { PrimitiveFrameState } from "@/entities/visualization/types"
 import { PrimitiveRenderer } from "@/shared/visualization/primitive-renderer"
 import {
@@ -13,6 +8,7 @@ import {
   buildSpatialRunEnvelope,
 } from "@/shared/visualization/layouts/spatial-run-envelope"
 
+import { WorkingMemory } from "@/features/interview-lab/working-memory"
 import { planScene, scalarDeltas } from "./studio-stage-model"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
 import { ArrowRightIcon, ArrowDownToLineIcon } from "lucide-react"
@@ -55,7 +51,8 @@ interface Props {
   secondary: PrimitiveFrameState[]
   inlineState: PrimitiveFrameState[]
   selectedPrimitiveId?: string
-  caseControls: ReactNode
+  codePrimitive?: CodeTracePrimitiveFrameState
+  showContext: boolean
   practicing: boolean
   verified: boolean
 }
@@ -71,10 +68,15 @@ export function StudioStage({
   secondary,
   inlineState,
   selectedPrimitiveId,
-  caseControls,
+  codePrimitive,
+  showContext,
   practicing,
   verified,
 }: Props) {
+  const currentLine =
+    verified && frame
+      ? codePrimitive?.data.lines.find((line) => line.id === frame.codeLine)
+      : undefined
   const scrollport = useRef<HTMLElement>(null)
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return
@@ -170,23 +172,8 @@ export function StudioStage({
         id="stage"
         data-testid="stage-visual-grid"
         className="studio-scene"
+        data-show-context={showContext}
       >
-        <div className="studio-case">
-          {caseControls}
-          <div className="studio-scene-phase">
-            <span className="studio-live-dot" />
-            <span>{practicing ? "Practice" : "Execution"}</span>
-            {frame && (
-              <>
-                <span className="studio-phase-divider" />
-                <span className="studio-phase-name">
-                  {frame.visualChangeType}
-                </span>
-                <span className="studio-line-id">{frame.codeLine}</span>
-              </>
-            )}
-          </div>
-        </div>
         <section
           data-testid="stage-scroll-region"
           className="studio-stage-scroll"
@@ -346,14 +333,24 @@ export function StudioStage({
             ))}
           </nav>
         )}
-        <div className="studio-scene-foot">
-          <span className="studio-live-label">
-            <span className="studio-live-dot" />{" "}
-            {verified && frame ? "One verified frame" : "Runtime inspection"}
+        {verified && <WorkingMemory items={secondary} />}
+        <div
+          className="studio-scene-foot field-instruction"
+          aria-label="Currently executing instruction"
+        >
+          <span className="field-line-marker">
+            <span aria-hidden="true">▸</span> {currentLine?.id ?? "—"}
           </span>
-          <span className="studio-scene-hint">
-            {frame ? `Step ${frame.codeLine}` : ""}
-          </span>
+          {currentLine ? (
+            <code data-active-source={currentLine.id} tabIndex={0}>
+              {currentLine.tokens
+                .map((t) => t.content)
+                .join("")
+                .trim()}
+            </code>
+          ) : (
+            <span>No verified instruction</span>
+          )}
         </div>
       </section>
     </SpatialRunContext.Provider>

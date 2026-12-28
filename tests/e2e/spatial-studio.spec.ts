@@ -110,3 +110,165 @@ test("DFS keeps the actual pending and visited nodes reachable on a phone", asyn
     await nodes.first().evaluate((item) => item.getBoundingClientRect().width)
   ).toBeGreaterThanOrEqual(52)
 })
+
+// A short desktop must show the complete default mechanism and its queue at
+// the same time. A nonzero rectangle alone is not visibility: intersect the
+// actual native scene/queue scrollports with the visible stage, and inspect
+// every authored frame instead of just the initial graph/grid.
+for (const fixture of [
+  { slug: "graph-bfs", nodes: 6, frames: 43, reportedFrame: 24 },
+  { slug: "rotting-oranges", nodes: 9, frames: 50, reportedFrame: 28 },
+] as const) {
+  test(`all ${fixture.slug} nodes, annotations and queue entries physically fit on a short laptop throughout the default trace`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto(`/lessons/${fixture.slug}`)
+    await expect(page.getByLabel("Timeline", { exact: true })).toHaveValue("0")
+    await expect(
+      page.getByRole("heading", { name: "Frontier Queue", exact: true })
+    ).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const result = await page.evaluate(
+      async ({ nodeCount, reportedFrame }) => {
+        const timeline = document.querySelector<HTMLInputElement>(
+          'input[aria-label="Timeline"]'
+        )!
+        const next = document.querySelector<HTMLButtonElement>(
+          'button[aria-label="Next frame"]'
+        )!
+        const failures: string[] = []
+        const frames = Number(timeline.max) + 1
+        let maxQueue = 0
+        let reported: unknown
+        const settle = () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          )
+        const outside = (mark: Element, port: HTMLElement) => {
+          const a = mark.getBoundingClientRect()
+          const b = port.getBoundingClientRect()
+          const left = b.left + port.clientLeft
+          const top = b.top + port.clientTop
+          return (
+            a.width <= 0 ||
+            a.height <= 0 ||
+            a.left < left - 1 ||
+            a.right > left + port.clientWidth + 1 ||
+            a.top < top - 1 ||
+            a.bottom > top + port.clientHeight + 1
+          )
+        }
+        const box = (el: HTMLElement) => [
+          el.clientWidth,
+          el.clientHeight,
+          el.scrollWidth,
+          el.scrollHeight,
+        ]
+        const clipped = (
+          marks: Element[],
+          region: HTMLElement,
+          stage: HTMLElement
+        ) =>
+          marks
+            .filter((mark) => outside(mark, region) || outside(mark, stage))
+            .map(
+              (mark) =>
+                mark.getAttribute("aria-label") ??
+                mark.textContent?.trim() ??
+                ""
+            )
+        for (let frame = 0; frame < frames; frame++) {
+          if (frame) next.click()
+          await settle()
+          if (Number(timeline.value) !== frame)
+            failures.push(`Wrong frame ${timeline.value}, expected ${frame}`)
+          const scene = document.querySelector<HTMLElement>(
+            ".studio-world .studio-spatial-scene"
+          )!
+          const queue = document.querySelector<HTMLElement>(
+            ".studio-after .mechanism-scroll"
+          )!
+          const stage = document.querySelector<HTMLElement>(
+            '[data-testid="stage-scroll-region"]'
+          )!
+          const nodes = [
+            ...scene.querySelectorAll(".studio-grid-cell,[data-spatial-node]"),
+          ]
+          const diagramMarks = [
+            ...scene.querySelectorAll(
+              ".studio-grid-cell,[data-spatial-node],.studio-spatial-label,.studio-spatial-token,.studio-grid-annotation,.studio-grid-token"
+            ),
+          ]
+          const queueMarks = [
+            ...queue.querySelectorAll(
+              ".mechanism-cell,[data-queue-end],.mechanism-queue-annotation,.mechanism-empty"
+            ),
+          ].filter((mark) => mark.textContent?.trim())
+          const queueCount = queue.querySelectorAll(
+            "[data-queue-item-id]"
+          ).length
+          maxQueue = Math.max(maxQueue, queueCount)
+          const diagramClips = clipped(diagramMarks, scene, stage)
+          const queueClips = clipped(queueMarks, queue, stage)
+          if (nodes.length !== nodeCount)
+            failures.push(
+              `Frame ${frame + 1}: ${nodes.length}/${nodeCount} nodes`
+            )
+          if (!queueMarks.length)
+            failures.push(`Frame ${frame + 1}: no visible queue or empty state`)
+          if (diagramClips.length)
+            failures.push(
+              `Frame ${frame + 1}: clipped diagram marks: ${diagramClips.join(", ")}`
+            )
+          if (queueClips.length)
+            failures.push(
+              `Frame ${frame + 1}: clipped queue marks: ${queueClips.join(", ")}`
+            )
+          if (
+            scene.scrollWidth > scene.clientWidth + 1 ||
+            scene.scrollHeight > scene.clientHeight + 1
+          )
+            failures.push(
+              `Frame ${frame + 1}: default diagram scrollport overflows ${box(scene).join("/")}`
+            )
+          if (
+            queue.scrollWidth > queue.clientWidth + 1 ||
+            queue.scrollHeight > queue.clientHeight + 1
+          )
+            failures.push(
+              `Frame ${frame + 1}: default queue scrollport overflows ${box(queue).join("/")}`
+            )
+          if (
+            document.documentElement.scrollWidth > innerWidth + 1 ||
+            document.documentElement.scrollHeight > innerHeight + 1
+          )
+            failures.push(`Frame ${frame + 1}: document scrolls`)
+          if (frame + 1 === reportedFrame)
+            reported = {
+              frame: frame + 1,
+              nodes: nodes.length,
+              diagramMarks: diagramMarks.length,
+              queueCount,
+              queueMarks: queueMarks.length,
+              scene: box(scene),
+              queue: box(queue),
+              diagramClips,
+              queueClips,
+            }
+        }
+        return { frames, maxQueue, reported, failures }
+      },
+      { nodeCount: fixture.nodes, reportedFrame: fixture.reportedFrame }
+    )
+    await info.attach("short laptop physical coverage", {
+      body: JSON.stringify(result, null, 2),
+      contentType: "application/json",
+    })
+    expect(result.frames).toBe(fixture.frames)
+    expect(result.maxQueue).toBeGreaterThan(0)
+    expect(result.reported).toBeDefined()
+    expect(result.failures).toEqual([])
+  })
+}
