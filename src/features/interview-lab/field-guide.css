@@ -1101,3 +1101,28 @@
   font: normal 13px/1.35 var(--font-sans);
   margin-top: 3px;
 }
+
+/* A short laptop still has room for all three native DFS levels. Recover it
+   from the low-density preorder dock and outer gutter, not from node faces. */
+@media (min-width: 801px) and (max-height: 840px) {
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="sequence"] {
+    --after-height: 110px;
+  }
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="sequence"]
+    .studio-world {
+    padding-block: 5px;
+  }
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="sequence"]
+    .studio-world
+    .studio-primitive-title {
+    margin-bottom: 7px;
+  }
+  .field-guide
+    .studio-primary-field[data-spatial="true"][data-after-kind="sequence"]
+    .studio-after {
+    padding-block: 5px;
+  }
+}
