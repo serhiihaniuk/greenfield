@@ -167,17 +167,29 @@ test("keeps only memo and call-stack aids in the secondary rail", async ({
   await expect(testRegion(page, "stage-secondary-region")).toHaveCount(0)
 })
 
-test("keeps compact code-state panels in the support column", async ({ page }) => {
+test("keeps array scalar state beside its visual and synchronized source in the inspector", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/")
 
   await expectRuntimeReady(page, "Search Interval", "State")
 
   await expect(
-    testRegion(page, "support-primitives-region").getByText("State", {
+    testRegion(page, "studio-inline-state").getByRole("heading", {
+      name: "State",
       exact: true,
     })
   ).toBeVisible()
+  await expect(
+    testRegion(page, "reference-column").getByLabel("Source code")
+  ).toBeVisible()
+  await expect(
+    testRegion(page, "reference-column").getByRole("heading", {
+      name: "State",
+      exact: true,
+    })
+  ).toHaveCount(0)
 })
 
 test("keeps the audit drawer docked without forcing page scroll", async ({
@@ -253,7 +265,10 @@ test("supports deterministic stepping from pointer, slider, and keyboard control
     throw new Error("Timeline slider is missing a visible bounding box.")
   }
 
-  await page.mouse.click(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2)
+  await page.mouse.click(
+    bounds.x + bounds.width * 0.7,
+    bounds.y + bounds.height / 2
+  )
 
   const scrubbedValue = Number(
     await timeline.evaluate((input) => (input as HTMLInputElement).value)

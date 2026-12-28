@@ -106,6 +106,23 @@ author audit are unchanged.
   Partial runs are not saved. Reviewing missed decisions uses their original
   checkpoints and does not create another scored run.
 
+## Studio workspace controls
+
+The curriculum and study map navigate using the same canonical lesson
+route. Case/approach controls rebuild the verified runtime. The transport
+keeps playback speed, pin and exact frame scrubbing visible. Focus and
+curriculum collapse resize the same scene; source wrapping, mobile tabs
+and scene-local jumps change presentation only, not the active frame.
+
+The inspector's current action, code line and invariant remain attached
+to the current verified frame. Source wrapping is the default, with a
+readable unwrapped alternative; the active row stays vertically in view.
+A clearly labeled adjacent-step history may inspect previous/following
+frames from the same trace; future evidence is hidden during prediction.
+Standalone array scalar deltas compare previous and current projected
+values by primitive and field identity only, not by running algorithm
+logic in the renderer.
+
 ## Motion Synchronization Rules
 
 Runtime motion must still obey frame determinism.

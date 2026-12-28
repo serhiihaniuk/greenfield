@@ -7,7 +7,8 @@ A visual interview workbench: step through a verified algorithm, predict a real 
 - Ten interactive lessons across dynamic programming, traversal, and maintaining an invariant. Every lesson accepts custom input and uses the same verification gate as ordinary playback.
 - Predictions are derived from the active input, not preset answer keys. Some trivial runs (such as the empty string) have no meaningful prediction.
 - **Pin current step** bookmarks a frame for the exact lesson, approach and input. Results and preferences stay in this browser; no login, sync, network model or paid service.
-- On a phone, switch between **Trace**, **Code & state**, and (where applicable) **Context**. Open **…** for presets and custom input. On desktop, keep the synchronized panels side by side.
+- Desktop Studio: navigate the curriculum, select a case, inspect the invariant and live source, vary playback speed, or use **Focus** to expand the mechanism. Source wraps long lines by default; toggle wrapping for horizontal inspection. Arrays expose real state deltas, trees dock their worklist/output, graph and grid use their queue, and recursion has an adjacent execution aid.
+- On a phone, switch between **Trace**, **Code & state**, and (where applicable) **Context**. Scene jump buttons reach the related visual docks without advancing the frame. The **Case** and input controls edit the example; **…** opens additional actions.
 
 ## Run locally
 

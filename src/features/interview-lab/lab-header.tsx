@@ -1,14 +1,22 @@
 import {
+  BookOpenIcon,
   CompassIcon,
   CrosshairIcon,
   LayersIcon,
-  PanelLeftIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
 } from "lucide-react"
 import { getPrompt } from "./field-notes"
+
 export type MobileView = "trace" | "source" | "context"
+
 interface Props {
   title?: string
   lessonId?: string
+  difficulty?: string
+  mechanism?: string
   practicing: boolean
   canPredict: boolean
   onShowMap: () => void
@@ -17,10 +25,17 @@ interface Props {
   mobileView: MobileView
   onMobileView: (v: MobileView) => void
   hasSecondaryStage: boolean
+  curriculumVisible: boolean
+  onToggleCurriculum: () => void
+  focusMode: boolean
+  onToggleFocus: () => void
 }
+
 export function LabHeader({
   title,
   lessonId,
+  difficulty,
+  mechanism,
   practicing,
   canPredict,
   onShowMap,
@@ -29,27 +44,83 @@ export function LabHeader({
   mobileView,
   onMobileView,
   hasSecondaryStage,
+  curriculumVisible,
+  onToggleCurriculum,
+  focusMode,
+  onToggleFocus,
 }: Props) {
   return (
     <>
       <header className="lab-header">
-        <button
-          type="button"
-          className="lab-brand"
-          aria-label="Greenfield study map"
-          disabled={practicing}
-          onClick={onShowMap}
-        >
-          <img src="/greenfield.svg" alt="" width="34" height="34" />
-          <span>
-            Greenfield<span className="lab-brand-dot">.</span>
-          </span>
-        </button>
-        <div className="lab-current">
-          <span className="lab-kicker">Algorithm studio</span>
-          <h1>{title ?? "Opening trace…"}</h1>
+        <div className="studio-brand-group">
+          <button
+            type="button"
+            className="lab-brand"
+            aria-label="Greenfield study map"
+            disabled={practicing}
+            onClick={onShowMap}
+          >
+            <img src="/greenfield.svg" alt="" width="34" height="34" />
+            <span>
+              greenfield<span className="lab-brand-dot">.</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="studio-header-icon studio-toggle-curriculum"
+            aria-label="Toggle curriculum rail"
+            aria-expanded={curriculumVisible && !focusMode}
+            disabled={focusMode || practicing}
+            title="Toggle lesson navigator"
+            onClick={onToggleCurriculum}
+          >
+            {curriculumVisible ? (
+              <PanelLeftCloseIcon size={19} />
+            ) : (
+              <PanelLeftOpenIcon size={19} />
+            )}
+          </button>
         </div>
+
+        <div className="lab-current">
+          <div className="studio-breadcrumb">
+            <span>Algorithm studio</span>
+            <span aria-hidden="true">/</span>
+            <span>{mechanism ?? "Walkthrough"}</span>
+          </div>
+          <div className="studio-title-row">
+            <h1>{title ?? "Opening trace…"}</h1>
+            {difficulty && (
+              <span
+                className="studio-difficulty"
+                data-difficulty={difficulty.toLowerCase()}
+              >
+                {difficulty}
+              </span>
+            )}
+          </div>
+        </div>
+
         <div className="lab-header-actions">
+          <button
+            type="button"
+            className="studio-header-icon studio-focus-mode"
+            aria-label={focusMode ? "Exit focus mode" : "Focus visualization"}
+            aria-pressed={focusMode}
+            title={
+              focusMode
+                ? "Restore navigator and inspector"
+                : "Expand the visualization"
+            }
+            onClick={onToggleFocus}
+          >
+            {focusMode ? (
+              <PanelRightOpenIcon size={19} />
+            ) : (
+              <PanelRightCloseIcon size={19} />
+            )}
+            <span>{focusMode ? "Restore" : "Focus"}</span>
+          </button>
           <button
             type="button"
             className="lab-nav"
@@ -57,7 +128,7 @@ export function LabHeader({
             disabled={practicing}
             onClick={onShowMap}
           >
-            <CompassIcon size={16} /> <span>Study map</span>
+            <CompassIcon size={18} /> <span>Study map</span>
           </button>
           <button
             type="button"
@@ -74,17 +145,19 @@ export function LabHeader({
             }
             onClick={practicing ? onExit : onStart}
           >
-            <CrosshairIcon size={16} />{" "}
+            <CrosshairIcon size={18} />
             <span>{practicing ? "End drill" : "Predict"}</span>
           </button>
         </div>
       </header>
+
       {lessonId && (
         <div className="lab-brief">
           <span className="lab-kicker">Problem</span>
           <p>{getPrompt(lessonId)}</p>
         </div>
       )}
+
       <nav className="lab-mobile-nav" aria-label="Workspace view">
         <button
           type="button"
@@ -94,14 +167,14 @@ export function LabHeader({
           }
           onClick={() => onMobileView("trace")}
         >
-          <CrosshairIcon size={14} /> Trace
+          <CrosshairIcon size={16} /> Trace
         </button>
         <button
           type="button"
           aria-pressed={mobileView === "source"}
           onClick={() => onMobileView("source")}
         >
-          <PanelLeftIcon size={14} /> Code & state
+          <BookOpenIcon size={16} /> Code & state
         </button>
         {hasSecondaryStage && (
           <button
@@ -109,7 +182,7 @@ export function LabHeader({
             aria-pressed={mobileView === "context"}
             onClick={() => onMobileView("context")}
           >
-            <LayersIcon size={14} /> Context
+            <LayersIcon size={16} /> Context
           </button>
         )}
       </nav>

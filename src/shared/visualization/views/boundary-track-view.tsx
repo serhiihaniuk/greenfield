@@ -1,3 +1,4 @@
+import "./mechanism.css"
 import type { SequencePrimitiveFrameState } from "@/entities/visualization/primitives"
 import { cn } from "@/shared/lib/utils"
 import {
@@ -25,7 +26,7 @@ export function BoundaryTrackView({
   return (
     <div
       data-testid="sequence-boundary-track"
-      className="grid min-w-0 gap-3 py-1 sm:gap-4"
+      className="boundary-mechanism grid min-w-0 gap-3 py-1 sm:gap-4"
     >
       {track.context && (
         <div className="flex flex-wrap items-center gap-2">
@@ -36,7 +37,7 @@ export function BoundaryTrackView({
             track.context.items.map((item, index) => (
               <span
                 key={index}
-                className="rounded-md border border-border bg-muted/30 px-2.5 py-1 font-mono text-sm text-foreground"
+                className="boundary-dictionary-word rounded-sm border border-border px-3 py-1.5 font-mono text-sm text-foreground"
               >
                 {item}
               </span>
@@ -47,7 +48,7 @@ export function BoundaryTrackView({
         </div>
       )}
       <div
-        className="overflow-x-auto rounded-xl border border-border/70 bg-background/35 p-2 sm:p-4"
+        className="boundary-ruler overflow-x-auto p-2 sm:p-4"
         data-testid="boundary-track-scroll"
       >
         <div
@@ -92,8 +93,9 @@ export function BoundaryTrackView({
                   aria-label={`Boundary ${index}: ${boundary.status}, ${style.label}`}
                   data-testid={`track-boundary-${index}`}
                   data-boundary-status={boundary.status}
+                  data-highlight-tone={style.tone}
                   className={cn(
-                    "mx-auto flex h-8 w-full max-w-16 items-center justify-center rounded-md border font-mono text-[10px] font-semibold sm:h-10 sm:text-sm",
+                    "boundary-status mx-auto flex h-8 w-full max-w-20 items-center justify-center rounded-sm border font-mono text-[10px] font-semibold sm:h-10 sm:text-sm",
                     highlightToneClasses[style.tone]
                   )}
                 >
@@ -116,9 +118,10 @@ export function BoundaryTrackView({
                 key={index}
                 data-testid={`track-symbol-${index}`}
                 data-interval-tone={interval?.tone ?? "none"}
+                data-highlight-tone={interval?.tone ?? "default"}
                 style={{ gridColumn: index * 2 + 2, gridRow: 2 }}
                 className={cn(
-                  "flex h-12 items-center justify-center rounded-md border font-mono text-xl font-bold sm:h-16 sm:text-3xl",
+                  "boundary-symbol mechanism-cell flex items-center justify-center rounded-sm border font-mono text-xl font-bold sm:text-3xl",
                   highlightToneClasses[interval?.tone ?? "default"]
                 )}
               >
@@ -130,6 +133,7 @@ export function BoundaryTrackView({
             <div
               key={index}
               data-testid={`track-interval-${index}`}
+              data-highlight-tone={interval.tone}
               aria-label={`Interval ${interval.start} to ${interval.end}: ${interval.label}`}
               style={{
                 gridColumn: `${2 * interval.start + 1} / ${2 * interval.end + 2}`,
@@ -137,7 +141,7 @@ export function BoundaryTrackView({
                 marginInline: `${50 / (2 * (interval.end - interval.start) + 1)}%`,
               }}
               className={cn(
-                "mt-8 min-w-0 rounded-b-md border-x border-b px-0.5 pb-1 text-center font-mono text-[11px] font-bold sm:pb-1 sm:text-sm",
+                "boundary-interval mt-8 min-w-0 rounded-b-sm border-x border-b px-0.5 pb-1 text-center font-mono text-[11px] font-bold sm:pb-1 sm:text-sm",
                 highlightToneClasses[interval.tone]
               )}
             >
@@ -151,8 +155,9 @@ export function BoundaryTrackView({
             {Object.entries(boundaryStyles).map(([name, style]) => (
               <span
                 key={name}
+                data-highlight-tone={style.tone}
                 className={cn(
-                  "rounded-sm border px-1.5 py-0.5",
+                  "boundary-legend rounded-sm border px-1.5 py-0.5",
                   highlightToneClasses[style.tone]
                 )}
               >
@@ -174,8 +179,9 @@ export function BoundaryTrackView({
               {track.evidence.map((item) => (
                 <div
                   key={item.label}
+                  data-highlight-tone={item.tone}
                   className={cn(
-                    "min-w-0 rounded-lg border p-1.5 sm:p-2",
+                    "boundary-evidence min-w-0 border p-2 sm:p-3",
                     highlightToneClasses[item.tone]
                   )}
                 >

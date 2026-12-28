@@ -1,3 +1,5 @@
+import { trackStyle } from "./mechanism-sizing"
+import { MechanismAnnotations, MechanismDirection } from "./mechanism-parts"
 import type { SequencePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type { HighlightSpec } from "@/entities/visualization/types"
 import { cn } from "@/shared/lib/utils"
@@ -26,24 +28,36 @@ export function SequenceView({
   )
   if (primitive.data.boundaryTrack)
     return (
-      <PrimitiveShell primitive={primitive}>
+      <PrimitiveShell primitive={primitive} className="boundary-primitive">
         <BoundaryTrackView primitive={primitive} />
       </PrimitiveShell>
     )
+  const labeledEnds = Boolean(
+    primitive.data.leadingLabel &&
+    primitive.data.trailingLabel &&
+    [primitive.data.leadingLabel, primitive.data.trailingLabel].every((label) =>
+      primitive.pointers?.some(
+        (pointer) => pointer.label.toLowerCase() === label.toLowerCase()
+      )
+    )
+  )
   return (
-    <PrimitiveShell primitive={primitive}>
+    <PrimitiveShell primitive={primitive} className="linear-primitive">
       <div className="grid gap-3">
-        {primitive.data.leadingLabel || primitive.data.trailingLabel ? (
-          <div className="flex items-center justify-between text-[10px] tracking-[0.16em] text-muted-foreground uppercase">
-            <span>{primitive.data.leadingLabel ?? ""}</span>
-            <span>{primitive.data.trailingLabel ?? ""}</span>
-          </div>
-        ) : null}
-
-        <div className="overflow-x-auto overflow-y-clip pb-1">
+        {!labeledEnds && (
+          <MechanismDirection
+            start={primitive.data.leadingLabel}
+            end={primitive.data.trailingLabel}
+          />
+        )}
+        <div className="mechanism-scroll">
           <div
             ref={rootRef}
-            className="relative flex min-w-max items-start gap-2 px-5 pt-14 pb-14"
+            className="mechanism-track"
+            data-track-kind="sequence"
+            data-has-pointers={Boolean(primitive.pointers?.length)}
+            data-has-annotations={Boolean(primitive.annotations?.length)}
+            style={trackStyle(primitive.data.items.length, primitive.pointers)}
           >
             <PointerLayer
               pointers={primitive.pointers ?? []}
@@ -51,9 +65,7 @@ export function SequenceView({
               scopeId={primitive.id}
             />
             {primitive.data.items.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border/60 bg-muted/10 px-3 py-2 text-sm text-muted-foreground">
-                Sequence is empty
-              </div>
+              <div className="mechanism-empty">Sequence is empty</div>
             ) : (
               primitive.data.items.map((item) => {
                 const highlight = highlightMap.get(item.id)
@@ -62,11 +74,11 @@ export function SequenceView({
                   <div
                     key={item.id}
                     ref={registerTarget(item.id)}
-                    className="flex w-14 shrink-0 flex-col items-center"
+                    className="mechanism-slot"
                   >
                     <div
                       className={cn(
-                        "flex min-h-12 w-full flex-col items-center justify-center rounded-xl border px-2 py-1.5 font-mono transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out",
+                        "mechanism-cell",
                         highlight
                           ? highlightToneClasses[highlight.tone]
                           : highlightToneClasses.default,
@@ -76,15 +88,16 @@ export function SequenceView({
                       )}
                       data-highlight-tone={highlight?.tone ?? "default"}
                     >
-                      <span className="text-center text-sm leading-none font-semibold">
-                        {item.label}
-                      </span>
+                      <span className="mechanism-value">{item.label}</span>
                       {item.detail ? (
-                        <span className="mt-1 text-center text-[10px] leading-none text-muted-foreground">
-                          {item.detail}
-                        </span>
+                        <span className="mechanism-detail">{item.detail}</span>
                       ) : null}
                     </div>
+                    <MechanismAnnotations
+                      annotations={(primitive.annotations ?? []).filter(
+                        (a) => a.targetId === item.id
+                      )}
+                    />
                   </div>
                 )
               })

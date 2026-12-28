@@ -43,7 +43,7 @@ const notes: Readonly<Record<string, FieldNote>> = {
   },
   "graph-bfs": {
     prompt:
-      "Starting at one graph node, visit all reachable nodes in breadth-first order.",
+      "Find a target starting from one graph node by exploring in breadth-first order.",
     reason: "Distinguish a frontier from the set of already discovered nodes.",
     anchor:
       "The queue processes nodes in nondecreasing distance; mark discovered on enqueue.",
@@ -154,4 +154,9 @@ export function buildStudySequences(
 /** A short task statement for the visual player, not a solution hint. */
 export function getPrompt(lessonId: string): string {
   return notes[lessonId]?.prompt ?? ""
+}
+
+/** Mental-model note for the live execution inspector. */
+export function getFieldNote(lessonId: string): FieldNote | undefined {
+  return notes[lessonId]
 }

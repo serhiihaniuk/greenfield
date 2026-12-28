@@ -12,6 +12,7 @@ import {
 import { buildStudySequences } from "./field-notes"
 import type { StudyProgress } from "./progress"
 import "./study-map.css"
+import "./studio-learning.css"
 
 interface StudyMapProps {
   open: boolean

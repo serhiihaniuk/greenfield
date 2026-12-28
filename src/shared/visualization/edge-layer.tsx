@@ -21,6 +21,7 @@ type EdgeLayerProps = {
   edgeHighlights?: EdgeHighlightSpec[]
   width: number
   height: number
+  variant?: "tree" | "graph"
 }
 
 export function EdgeLayer({
@@ -29,6 +30,7 @@ export function EdgeLayer({
   edgeHighlights,
   width,
   height,
+  variant = "tree",
 }: EdgeLayerProps) {
   const { animateTravel, transitions } = useMotionContract()
   const nodeMap = new Map(nodes.map((node) => [node.id, node]))
@@ -49,7 +51,18 @@ export function EdgeLayer({
           return null
         }
 
-        const highlight = highlightMap.get(edge.id)
+        // Some projectors intentionally use an event-specific highlight ID.
+        // Match the explicit endpoints, never infer an active edge from node tone.
+        const highlight =
+          highlightMap.get(edge.id) ??
+          edgeHighlights?.find(
+            (item) =>
+              (item.sourceId === edge.sourceId &&
+                item.targetId === edge.targetId) ||
+              (variant === "graph" &&
+                item.sourceId === edge.targetId &&
+                item.targetId === edge.sourceId)
+          )
         const midY = (source.y + target.y) / 2
 
         return (
@@ -59,12 +72,19 @@ export function EdgeLayer({
             animate={{ opacity: 1, pathLength: 1 }}
             transition={transitions.layout}
             className={cn(
-              "fill-none stroke-[1.75]",
+              "fill-none stroke-[2]",
               edgeToneClasses[highlight?.tone ?? "default"],
-              highlight?.emphasis === "strong" && "stroke-[2.5]",
+              highlight?.emphasis === "strong" && "stroke-[3]",
               highlight?.emphasis === "soft" && "opacity-55"
             )}
-            d={`M ${source.x} ${source.y} C ${source.x} ${midY}, ${target.x} ${midY}, ${target.x} ${target.y}`}
+            data-edge-id={edge.id}
+            data-edge-tone={highlight?.tone ?? "default"}
+            strokeLinecap="round"
+            d={
+              variant === "graph"
+                ? `M ${source.x} ${source.y} L ${target.x} ${target.y}`
+                : `M ${source.x} ${source.y} C ${source.x} ${midY}, ${target.x} ${midY}, ${target.x} ${target.y}`
+            }
           />
         )
       })}

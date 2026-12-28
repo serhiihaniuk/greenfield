@@ -8,10 +8,11 @@ import { cn } from "@/shared/lib/utils"
 import { useMotionContract } from "@/shared/motion/contract"
 import { PrimitiveShell } from "@/shared/visualization/primitive-shell"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
+import { useSpatialScene } from "@/shared/visualization/use-spatial-scene"
+import "../spatial-studio.css"
 
-const CELL_SIZE = 96
-const CELL_GAP = 8
-const COORDINATE_GUTTER = 36
+const CELL_GAP = 10
+const COORDINATE_GUTTER = 30
 
 const cellClasses = {
   default: "border-border/70 bg-card text-card-foreground",
@@ -49,18 +50,30 @@ const overlayFillClasses = {
   special: "fill-fuchsia-300/12",
 } as const
 
-function getCellOrigin(row: number, col: number, showRows: boolean, showCols: boolean) {
+function getCellOrigin(
+  row: number,
+  col: number,
+  showRows: boolean,
+  showCols: boolean,
+  cellSize: number
+) {
   return {
-    x: (showRows ? COORDINATE_GUTTER : 0) + col * (CELL_SIZE + CELL_GAP),
-    y: (showCols ? COORDINATE_GUTTER : 0) + row * (CELL_SIZE + CELL_GAP),
+    x: (showRows ? COORDINATE_GUTTER : 0) + col * (cellSize + CELL_GAP),
+    y: (showCols ? COORDINATE_GUTTER : 0) + row * (cellSize + CELL_GAP),
   }
 }
 
-function getCellCenter(row: number, col: number, showRows: boolean, showCols: boolean) {
-  const origin = getCellOrigin(row, col, showRows, showCols)
+function getCellCenter(
+  row: number,
+  col: number,
+  showRows: boolean,
+  showCols: boolean,
+  cellSize: number
+) {
+  const origin = getCellOrigin(row, col, showRows, showCols, cellSize)
   return {
-    x: origin.x + CELL_SIZE / 2,
-    y: origin.y + CELL_SIZE / 2,
+    x: origin.x + cellSize / 2,
+    y: origin.y + cellSize / 2,
   }
 }
 
@@ -91,21 +104,38 @@ function renderOverlay(
   overlay: GridOverlay,
   cellMap: Map<string, { row: number; col: number }>,
   showRows: boolean,
-  showCols: boolean
+  showCols: boolean,
+  cellSize: number
 ) {
   const tone = overlay.tone ?? "active"
   const strokeClass = overlayStrokeClasses[tone]
   const fillClass = overlayFillClasses[tone]
 
-  if (overlay.kind === "neighbor-arrow" && overlay.sourceCellId && overlay.targetCellId) {
+  if (
+    overlay.kind === "neighbor-arrow" &&
+    overlay.sourceCellId &&
+    overlay.targetCellId
+  ) {
     const source = cellMap.get(overlay.sourceCellId)
     const target = cellMap.get(overlay.targetCellId)
     if (!source || !target) {
       return null
     }
 
-    const sc = getCellCenter(source.row, source.col, showRows, showCols)
-    const tc = getCellCenter(target.row, target.col, showRows, showCols)
+    const sc = getCellCenter(
+      source.row,
+      source.col,
+      showRows,
+      showCols,
+      cellSize
+    )
+    const tc = getCellCenter(
+      target.row,
+      target.col,
+      showRows,
+      showCols,
+      cellSize
+    )
 
     const dx = tc.x - sc.x
     const dy = tc.y - sc.y
@@ -118,8 +148,8 @@ function renderOverlay(
     const my = (sc.y + tc.y) / 2
 
     // For non-adjacent cells, show a subtle connecting line
-    const isAdjacent = dist < CELL_SIZE + CELL_GAP * 3
-    const shortened = shortenArrow(sc.x, sc.y, tc.x, tc.y, CELL_SIZE / 2 + 2)
+    const isAdjacent = dist < cellSize + CELL_GAP * 3
+    const shortened = shortenArrow(sc.x, sc.y, tc.x, tc.y, cellSize / 2 + 2)
 
     return (
       <g key={overlay.id}>
@@ -169,13 +199,19 @@ function renderOverlay(
     if (!target) {
       return null
     }
-    const center = getCellCenter(target.row, target.col, showRows, showCols)
+    const center = getCellCenter(
+      target.row,
+      target.col,
+      showRows,
+      showCols,
+      cellSize
+    )
     return (
       <circle
         key={overlay.id}
         cx={center.x}
         cy={center.y}
-        r={CELL_SIZE / 2 + 6}
+        r={cellSize / 2 + 6}
         className={cn(strokeClass, "fill-none")}
         strokeWidth="1.5"
         strokeDasharray="4 3"
@@ -183,14 +219,17 @@ function renderOverlay(
     )
   }
 
-  if ((overlay.kind === "region-outline" || overlay.kind === "path-segment") && overlay.cellIds?.length) {
+  if (
+    (overlay.kind === "region-outline" || overlay.kind === "path-segment") &&
+    overlay.cellIds?.length
+  ) {
     const cells = overlay.cellIds
       .map((cellId) => {
         const cell = cellMap.get(cellId)
         if (!cell) {
           return undefined
         }
-        return getCellOrigin(cell.row, cell.col, showRows, showCols)
+        return getCellOrigin(cell.row, cell.col, showRows, showCols, cellSize)
       })
       .filter((value): value is { x: number; y: number } => Boolean(value))
 
@@ -200,8 +239,8 @@ function renderOverlay(
 
     const left = Math.min(...cells.map((cell) => cell.x)) - 5
     const top = Math.min(...cells.map((cell) => cell.y)) - 5
-    const right = Math.max(...cells.map((cell) => cell.x)) + CELL_SIZE + 5
-    const bottom = Math.max(...cells.map((cell) => cell.y)) + CELL_SIZE + 5
+    const right = Math.max(...cells.map((cell) => cell.x)) + cellSize + 5
+    const bottom = Math.max(...cells.map((cell) => cell.y)) + cellSize + 5
 
     return (
       <rect
@@ -211,7 +250,10 @@ function renderOverlay(
         width={right - left}
         height={bottom - top}
         rx="16"
-        className={cn(strokeClass, overlay.kind === "region-outline" ? fillClass : "fill-none")}
+        className={cn(
+          strokeClass,
+          overlay.kind === "region-outline" ? fillClass : "fill-none"
+        )}
         strokeWidth="1.5"
         strokeDasharray={overlay.kind === "path-segment" ? "6 4" : undefined}
       />
@@ -223,14 +265,20 @@ function renderOverlay(
     if (!target) {
       return null
     }
-    const origin = getCellOrigin(target.row, target.col, showRows, showCols)
+    const origin = getCellOrigin(
+      target.row,
+      target.col,
+      showRows,
+      showCols,
+      cellSize
+    )
     return (
       <rect
         key={overlay.id}
         x={origin.x - 4}
         y={origin.y - 4}
-        width={CELL_SIZE + 8}
-        height={CELL_SIZE + 8}
+        width={cellSize + 8}
+        height={cellSize + 8}
         rx="16"
         className={cn(strokeClass, "fill-none")}
         strokeWidth="2"
@@ -247,35 +295,58 @@ export function GridView({
   primitive: GridPrimitiveFrameState
 }) {
   const { animateTravel, transitions } = useMotionContract()
+  const { ref, size } = useSpatialScene()
   const showRows = primitive.data.coordinateLabels?.rows ?? false
   const showCols = primitive.data.coordinateLabels?.cols ?? false
 
+  const cellSize = Math.round(
+    Math.max(
+      56,
+      Math.min(
+        160,
+        (size.width -
+          30 -
+          (showRows ? COORDINATE_GUTTER : 0) -
+          (primitive.data.cols - 1) * CELL_GAP) /
+          primitive.data.cols,
+        (size.height -
+          30 -
+          (showCols ? COORDINATE_GUTTER : 0) -
+          (primitive.data.rows - 1) * CELL_GAP) /
+          primitive.data.rows
+      )
+    )
+  )
   const boardWidth =
-    primitive.data.cols * CELL_SIZE +
+    primitive.data.cols * cellSize +
     Math.max(primitive.data.cols - 1, 0) * CELL_GAP +
     (showRows ? COORDINATE_GUTTER : 0)
   const boardHeight =
-    primitive.data.rows * CELL_SIZE +
+    primitive.data.rows * cellSize +
     Math.max(primitive.data.rows - 1, 0) * CELL_GAP +
     (showCols ? COORDINATE_GUTTER : 0)
 
   const cellMap = new Map(
-    primitive.data.cells.map((cell) => [cell.id, { row: cell.row, col: cell.col }])
+    primitive.data.cells.map((cell) => [
+      cell.id,
+      { row: cell.row, col: cell.col },
+    ])
   )
 
   return (
-    <PrimitiveShell primitive={primitive}>
-      <div className="grid gap-3">
+    <PrimitiveShell primitive={primitive} className="studio-spatial-shell">
+      <div className="studio-grid-body">
         {primitive.data.legend.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 text-[10px]">
+          <div className="studio-spatial-legend">
             {primitive.data.legend.map((item) => (
               <div
                 key={`${item.state}-${item.label}`}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border/50 bg-muted/10 px-2 py-0.5 font-mono text-muted-foreground"
+                className="studio-legend-item"
               >
                 <span
+                  data-grid-state={item.state}
                   className={cn(
-                    "size-2 rounded-full border",
+                    "studio-grid-state size-2.5 rounded-sm border",
                     cellClasses[item.state]
                   )}
                 />
@@ -284,8 +355,15 @@ export function GridView({
             ))}
           </div>
         ) : null}
-        <div className="overflow-auto rounded-2xl border border-border/60 bg-muted/14 p-6">
-          <div className="flex min-w-max justify-center">
+        <div
+          ref={ref}
+          className="studio-spatial-scene"
+          data-testid={`${primitive.id}-canvas`}
+        >
+          <div
+            className="studio-grid-centering"
+            style={{ minWidth: boardWidth + 24, minHeight: boardHeight + 24 }}
+          >
             <div
               className="relative"
               style={{
@@ -300,8 +378,10 @@ export function GridView({
                       key={`col-${col}`}
                       className="absolute font-mono text-sm text-muted-foreground/70"
                       style={{
-                        left: (showRows ? COORDINATE_GUTTER : 0) + col * (CELL_SIZE + CELL_GAP),
-                        width: CELL_SIZE,
+                        left:
+                          (showRows ? COORDINATE_GUTTER : 0) +
+                          col * (cellSize + CELL_GAP),
+                        width: cellSize,
                         textAlign: "center",
                       }}
                     >
@@ -317,7 +397,11 @@ export function GridView({
                       key={`row-${row}`}
                       className="absolute font-mono text-sm text-muted-foreground/70"
                       style={{
-                        top: (showCols ? COORDINATE_GUTTER : 0) + row * (CELL_SIZE + CELL_GAP) + CELL_SIZE / 2 - 9,
+                        top:
+                          (showCols ? COORDINATE_GUTTER : 0) +
+                          row * (cellSize + CELL_GAP) +
+                          cellSize / 2 -
+                          9,
                         width: COORDINATE_GUTTER - 8,
                         textAlign: "right",
                       }}
@@ -330,101 +414,95 @@ export function GridView({
 
               {/* Cells layer */}
               {primitive.data.cells.map((cell) => {
-                const origin = getCellOrigin(cell.row, cell.col, showRows, showCols)
-                const isActive = Boolean(cell.tokenStyle)
+                const origin = getCellOrigin(
+                  cell.row,
+                  cell.col,
+                  showRows,
+                  showCols,
+                  cellSize
+                )
                 return (
                   <motion.div
                     key={cell.id}
                     data-token-id={cell.tokenId}
+                    data-spatial-grid-cell={cell.id}
+                    aria-label={`Cell ${cell.row}, ${cell.col}: ${cell.value ?? ""}, ${cell.state}${cell.annotation ? `, ${cell.annotation}` : ""}`}
                     className={cn(
-                      "absolute flex flex-col items-center justify-center rounded-2xl border font-mono transition-[background-color,border-color,color] duration-200 ease-out",
+                      "studio-grid-cell studio-grid-state absolute flex flex-col items-center justify-center rounded-lg border font-mono transition-[background-color,border-color,color] duration-200 ease-out",
                       cellClasses[cell.state]
                     )}
+                    data-grid-state={cell.state}
                     style={{
                       left: origin.x,
                       top: origin.y,
-                      width: CELL_SIZE,
-                      height: CELL_SIZE,
+                      width: cellSize,
+                      height: cellSize,
                     }}
-                    animate={
-                      animateTravel
-                        ? { scale: isActive ? 1.04 : 1 }
-                        : undefined
-                    }
                     transition={transitions.highlight}
                   >
-                    {/* Value — commit animation on change */}
-                    <AnimatePresence mode="popLayout" initial={false}>
+                    {/* Stable, independent rows keep moving/cross-view labels
+                        from ever crossing into a neighboring text row. */}
+                    <div
+                      className="studio-grid-value-slot"
+                      style={{
+                        height: Math.round(Math.max(16, cellSize * 0.28)),
+                      }}
+                    >
                       <motion.span
                         key={`${cell.id}-v-${cell.value}`}
-                        className="text-xl leading-none font-semibold"
-                        initial={
-                          animateTravel
-                            ? { opacity: 0, y: 6, filter: "blur(2px)" }
-                            : false
-                        }
-                        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                        exit={
-                          animateTravel
-                            ? { opacity: 0, y: -6, filter: "blur(2px)" }
-                            : { opacity: 0 }
-                        }
+                        className="studio-grid-value leading-none font-semibold"
+                        style={{
+                          fontSize: Math.round(Math.max(16, cellSize * 0.28)),
+                        }}
+                        initial={animateTravel ? { opacity: 0.6 } : false}
+                        animate={{ opacity: 1 }}
                         transition={transitions.valueCommit}
                       >
                         {cell.value ?? ""}
                       </motion.span>
-                    </AnimatePresence>
-
-                    {/* Annotation — crossfade on change */}
-                    <AnimatePresence mode="popLayout" initial={false}>
+                    </div>
+                    <div
+                      className="studio-grid-annotation-slot"
+                      style={{
+                        height: Math.max(10, Math.min(14, cellSize * 0.11)),
+                      }}
+                    >
                       {cell.annotation ? (
                         <motion.span
                           key={`${cell.id}-a-${cell.annotation}`}
-                          className="mt-1.5 text-xs leading-none text-inherit"
-                          initial={
-                            animateTravel
-                              ? { opacity: 0, y: 4 }
-                              : false
-                          }
-                          animate={{ opacity: 0.6, y: 0 }}
-                          exit={
-                            animateTravel
-                              ? { opacity: 0, y: -4 }
-                              : { opacity: 0 }
-                          }
+                          className="studio-grid-annotation font-mono leading-none text-inherit"
+                          style={{
+                            fontSize: Math.max(
+                              10,
+                              Math.min(14, cellSize * 0.11)
+                            ),
+                          }}
+                          initial={animateTravel ? { opacity: 0.65 } : false}
+                          animate={{ opacity: 1 }}
                           transition={transitions.shell}
                         >
                           {cell.annotation}
                         </motion.span>
                       ) : null}
-                    </AnimatePresence>
-
-                    {/* Token mark — pop in with spring */}
-                    <AnimatePresence initial={false}>
+                    </div>
+                    <div className="studio-grid-token-slot">
                       {cell.tokenStyle ? (
                         <motion.span
                           key={`${cell.id}-t-${cell.tokenLabel}`}
-                          className="absolute bottom-1.5 left-1/2 -translate-x-1/2"
-                          initial={
-                            animateTravel
-                              ? { opacity: 0, scale: 0.88 }
-                              : false
-                          }
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={
-                            animateTravel
-                              ? { opacity: 0, scale: 0.88 }
-                              : { opacity: 0 }
-                          }
-                          transition={transitions.pointerEnter}
+                          className="studio-grid-token"
+                          initial={animateTravel ? { opacity: 0.75 } : false}
+                          animate={{ opacity: 1 }}
+                          transition={transitions.shell}
                         >
                           <ExecutionTokenMark
-                            label={cell.tokenLabel ?? String(cell.value ?? cell.id)}
+                            label={
+                              cell.tokenLabel ?? String(cell.value ?? cell.id)
+                            }
                             style={cell.tokenStyle}
                           />
                         </motion.span>
                       ) : null}
-                    </AnimatePresence>
+                    </div>
                   </motion.div>
                 )
               })}
@@ -439,20 +517,20 @@ export function GridView({
               >
                 <AnimatePresence initial={false}>
                   {primitive.data.overlays.map((overlay) => {
-                    const element = renderOverlay(overlay, cellMap, showRows, showCols)
+                    const element = renderOverlay(
+                      overlay,
+                      cellMap,
+                      showRows,
+                      showCols,
+                      cellSize
+                    )
                     if (!element) return null
                     return (
                       <motion.g
                         key={overlay.id}
-                        initial={
-                          animateTravel ? { opacity: 0 } : false
-                        }
+                        initial={animateTravel ? { opacity: 0 } : false}
                         animate={{ opacity: 1 }}
-                        exit={
-                          animateTravel
-                            ? { opacity: 0 }
-                            : { opacity: 0 }
-                        }
+                        exit={animateTravel ? { opacity: 0 } : { opacity: 0 }}
                         transition={transitions.shell}
                       >
                         {element}
@@ -461,7 +539,6 @@ export function GridView({
                   })}
                 </AnimatePresence>
               </svg>
-
             </div>
           </div>
         </div>

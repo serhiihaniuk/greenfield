@@ -8,8 +8,9 @@ import { buildPlainCodePresentation } from "@/features/player/code-presentation"
 import { lessonPlayerStore } from "@/features/player/store"
 
 vi.mock("@/features/player/code", () => ({
-  tokenizeCodeTemplate: async (template: Parameters<typeof buildPlainCodePresentation>[0]) =>
-    buildPlainCodePresentation(template),
+  tokenizeCodeTemplate: async (
+    template: Parameters<typeof buildPlainCodePresentation>[0]
+  ) => buildPlainCodePresentation(template),
 }))
 
 async function renderApp() {
@@ -43,9 +44,15 @@ describe("App", () => {
   it("renders the lesson player toolbar", async () => {
     await renderApp()
 
-    expect(await screen.findByRole("button", { name: /previous frame/i })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /next frame/i })).toBeInTheDocument()
-    expect(screen.getByText("Binary Search", { exact: true })).toBeInTheDocument()
+    expect(
+      await screen.findByRole("button", { name: /previous frame/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /next frame/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Binary Search" })
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /open preset studio/i })
     ).toBeInTheDocument()
@@ -78,7 +85,9 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: /open preset studio/i }))
     fireEvent.click(screen.getByText("Custom input", { exact: true }))
 
-    expect(screen.getByRole("dialog", { name: /preset studio/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole("dialog", { name: /preset studio/i })
+    ).toBeInTheDocument()
     expect(screen.getByLabelText(/custom input editor/i)).toBeInTheDocument()
   })
 
@@ -89,7 +98,8 @@ describe("App", () => {
     fireEvent.click(screen.getByText("Not Found", { exact: true }))
 
     expect(
-      screen.getAllByText(/The search exhausts the interval and returns -1/i).length
+      screen.getAllByText(/The search exhausts the interval and returns -1/i)
+        .length
     ).toBeGreaterThan(0)
   })
 
@@ -123,7 +133,9 @@ describe("App", () => {
         screen.queryByRole("dialog", { name: /verification blocked/i })
       ).not.toBeInTheDocument()
     })
-    expect(screen.getByText("Execution Context", { exact: true })).toBeInTheDocument()
+    expect(
+      screen.getByText("Execution Context", { exact: true })
+    ).toBeInTheDocument()
   })
 
   it("renders the primitive audit surface when requested by query param", async () => {
@@ -141,12 +153,18 @@ describe("App", () => {
       screen.getByRole("heading", { name: /composition audit: search stage/i })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("heading", { name: /composition audit: recursion stage/i })
+      screen.getByRole("heading", {
+        name: /composition audit: recursion stage/i,
+      })
     ).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: /single primitive scenarios/i })
     ).toBeInTheDocument()
-    expect(screen.getAllByRole("heading", { name: /memo table/i }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole("heading", { name: /execution tree/i }).length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole("heading", { name: /memo table/i }).length
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole("heading", { name: /execution tree/i }).length
+    ).toBeGreaterThan(0)
   })
 })

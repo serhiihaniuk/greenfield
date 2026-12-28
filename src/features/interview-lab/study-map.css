@@ -1,13 +1,4 @@
 .study-map {
-  --map-paper: #fbfaf6;
-  --map-ink: #172f30;
-  --map-muted: #526565;
-  --map-line: #d7ddda;
-  --map-panel: #f0f3ed;
-  --map-teal: #24685e;
-  --map-rust: #97502f;
-  --map-teal-wash: #e6eee9;
-
   background: var(--map-paper);
   color: var(--map-ink);
   display: flex;
@@ -19,17 +10,6 @@
   max-height: 90dvh;
   overflow: hidden;
   border-radius: 0.8rem;
-}
-
-.dark .study-map {
-  --map-paper: #202827;
-  --map-ink: #e3ebe5;
-  --map-muted: #a4b3ad;
-  --map-line: #3a4745;
-  --map-panel: #252f2c;
-  --map-teal: #84c5b0;
-  --map-rust: #efb18f;
-  --map-teal-wash: #2b3b37;
 }
 
 .study-map-header {

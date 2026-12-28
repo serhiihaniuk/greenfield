@@ -568,55 +568,63 @@ They should have:
 
 ## Composition With Main Lesson Surface
 
-### Stage structure
+### Studio stage structure
 
-The stage (right panel, ~73% width) uses a **unified flex column** for all stage-core views. Co-primary, primary, and context primitives render inside one scrollable container as a single vertically-stacked, center-aligned group.
+The desktop workspace is a flat instrument with three columns: compact
+learning navigation, a dominant mechanism scene, and an execution
+inspector with the current step, invariant, active source and supporting
+state. Top case controls and bottom transport are separate from primitive
+geometry. Focus collapses both flanking rails, preserving the trace.
 
-When secondary content is present, the stage splits into a resizable pair:
+Stage planning reuses the actual authored primitive roles:
 
-```
-div (h-full overflow-hidden)
-  └─ ResizablePanelGroup (horizontal)
-       ├─ ResizablePanel id="stage-main"      ← user-resizable
-       │   └─ section (overflow-auto flex)     ← unified scroll region
-       │       └─ div.m-auto (flex-col items-center gap-4)
-       │            ├─ co-primary primitives   ← stacked above primary
-       │            ├─ primary primitives      ← main teaching surface
-       │            └─ context primitives      ← optional orientation aids
-       ├─ ResizableHandle
-       └─ ResizablePanel id="stage-secondary"  ← user-resizable
-           └─ aside (overflow-y-auto border-l) ← auxiliary scrolls alone
-               └─ div (grid auto-rows-max)
-```
+- **Array / rolling DP:** a large adaptive horizontal row; standalone
+  arrays place the scalar state and actual previous-to-current deltas
+  directly below. Sliding window keeps its deque in a compact dock
+  and scalar state near code.
+- **Explicit stack DFS:** the tree is the dominant world; the real stack
+  docks beside it and the ordered result below it. A projected annotation
+  such as `next` distinguishes a pending focus from the currently active
+  visited node without changing either's underlying status.
+- **Graph / grid BFS:** the network or board is dominant, queue docked
+  below it with front and back grounded in the actual order.
+- **Heap:** input scan in the upper dock and the heap tree below.
+- **Recursion / memoization:** a dominant call tree with compact adjacent
+  call stack and memo table. Large trees retain readable labels and pan
+  internally; show the authored active call when focus changes.
+- **Prefix DP:** the boundary ruler and candidate evidence own the scene;
+  avoid duplicating its state bench inside the same visual.
 
-When no secondary content exists, the `ResizablePanelGroup` is omitted and the unified flex column fills the stage directly.
+Spatial geometry is computed in native CSS pixels from the actual
+scrollport, not by scaling a tiny picture or stretching text. Preserve
+authored node order and stable edge relationships; grow gaps and node
+size for wider scenes, then keep a readable minimum and local scroll
+when the scene is dense. An edge highlight can resolve the structural
+edge by its exact id or explicitly matching endpoints (reverse only
+for undirected edges). Text labels and semantic cues must not collide.
+Flow cells size from their own available container; compact docks avoid
+reserving space for absent arrows/annotations. Queue animation must not
+leave a removed cell looking like a live item.
 
-Stage-core content centers via `m-auto` on a flex child — when content is smaller than the container, margins distribute excess space. When content overflows, margins collapse to 0 and normal scrolling applies with no top-clipping. Each view takes its natural width and all center-align together via `items-center`.
+### Primary and secondary weights
 
-### Column strategy
+Use the full scene area for the mechanism, and keep companions compact
+without illegibly shrinking their values. Do not box all views as equal
+floating cards. Prefer flat surfaces, deliberate borders and high-contrast
+semantic labels. At wide desktop widths scale actual typography and
+node/cell size, not app zoom. The source inspector highlights the exact
+projected code line and scrolls it into view; wrap long code lines by
+default with an explicit unwrapped mode for experienced readers.
 
-The stage uses resizable panels with default sizes based on secondary content:
-
-| Case                | Condition                     | Default split (main / secondary) | Secondary constraints  |
-| ------------------- | ----------------------------- | -------------------------------- | ---------------------- |
-| No secondary        | no secondary primitives       | Full width (no split)            | —                      |
-| Compact secondary   | secondary has only flow views | 78% / 22%                        | min 14%, max 42%       |
-| Expansive secondary | secondary has a canvas view   | 72% / 28%                        | min 14%, max 42%       |
-
-Canvas views (`tree`, `call-tree`, `graph` — listed in `CANVAS_KINDS` set in `lesson-player.tsx`) use absolute positioning and have intrinsic minimum widths (300–360px). Flow views (array, sequence, stack, queue, hash-map) use CSS flex/grid and compress naturally into narrow columns.
-
-### Primary / secondary / tertiary weights
-
-- primary primitive: largest area, strongest contrast, centered in stage
-- secondary primitives: supportive sidebar, independently scrollable
-- tertiary elements: compact and quiet, same sidebar as secondary
-
-### Common compositions
-
-- array problems: array primary centered, code + state in left panel
-- recursion lessons: call tree or structural tree primary, stack + code secondary sidebar
-- memoization lessons: call tree primary, stack + memo table secondary sidebar
-- mixed canvas secondary: proportional 1.2fr:1fr split so canvas gets enough width
+Narrow screens preserve the same frame and mechanisms using trace,
+source and optional context tabs. Give spatial scenes a definite phone
+camera height independent of their previous desktop drawing; resize the
+native geometry and reveal the same authored focus on a breakpoint
+change. Small default trees and graphs must fit inside the actually
+visible stage, not only their scroll container. Put the primary world
+first and dock even an input scan below it on a phone. Stage-local
+scroll/jump controls make related views accessible without horizontal
+page scroll or implicit playback changes.
 
 ### Anti-rules
 

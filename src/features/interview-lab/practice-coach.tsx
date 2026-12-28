@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react"
 import type { Checkpoint } from "./checkpoints"
+import "./studio-learning.css"
 
 interface Props {
   checkpoints: Checkpoint[]
@@ -49,7 +50,7 @@ export function PracticeCoach({
 
   return (
     <section
-      className="lab-coach"
+      className="lab-coach studio-coach"
       aria-label="Prediction practice"
       data-testid="practice-coach"
     >
@@ -63,6 +64,25 @@ export function PracticeCoach({
             {at + 1} / {total}
           </span>
         ) : null}
+        <div
+          className="studio-practice-steps"
+          aria-label={`${picks.length} of ${total} answered`}
+        >
+          {round.map((question, i) => (
+            <span
+              key={question.id}
+              data-status={
+                picks[i] === undefined
+                  ? i === at
+                    ? "current"
+                    : "pending"
+                  : picks[i] === question.answer
+                    ? "correct"
+                    : "missed"
+              }
+            />
+          ))}
+        </div>
         {step && (
           <span className="lab-phase">
             {answered ? "Evidence" : "Before decision"} · step{" "}
@@ -107,8 +127,16 @@ export function PracticeCoach({
               ))}
             </div>
           ) : (
-            <div className="lab-feedback">
+            <div className="lab-feedback" data-correct={picked === step.answer}>
               <div role="status">
+                <div className="studio-feedback-label">
+                  {picked === step.answer ? (
+                    <Check size={15} aria-hidden="true" />
+                  ) : (
+                    <RotateCcw size={15} aria-hidden="true" />
+                  )}{" "}
+                  Actual decision
+                </div>
                 <strong>
                   {picked === step.answer ? "Correct. " : "Not quite. "}{" "}
                   {step.answer}
@@ -129,7 +157,7 @@ export function PracticeCoach({
         </>
       ) : (
         <>
-          <h2 tabIndex={-1} ref={heading}>
+          <h2 className="studio-score" tabIndex={-1} ref={heading}>
             {correct} of {total} correct
           </h2>
           <p className="lab-summary">

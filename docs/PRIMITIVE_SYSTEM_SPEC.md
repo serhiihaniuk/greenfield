@@ -514,7 +514,7 @@ These roles are selected by learner need, not by primitive kind.
 - if the learner only needs a view for orientation, keep it as `context` and compact it before it can compete with `primary` or `co-primary`
 - if a primitive is not adding meaning for the current lesson, do not render it just because it exists
 - if a richer execution view already subsumes a structural view, the structural view must drop to `context` or disappear
-- if a view only mirrors code variables, it belongs in `support`, not in the main stage
+- if a view only mirrors code variables, it keeps the authored `support` role; the standalone array workbench may spatially group those values beside the main diagram
 - do not place arrays, queues, deques, heaps, graphs, trees, or output sequences in `secondary`
 
 ### Viewport hint contract
@@ -525,32 +525,48 @@ Each primitive declares `PrimitiveViewportSpec` with:
 - `preferredWidth`: ideal width in px — declared for every primitive in lesson data.
 - `minHeight`: minimum height constraint.
 
-### splitPrimitives() routing
+### Stage routing and workbench composition
 
-The `splitPrimitives()` function in `lesson-player.tsx` routes each primitive:
+The `splitPrimitives()` function retains the canonical authored roles. The
+Studio stage planner (`studio-stage-model.ts`, `StudioStage`) chooses
+placement from those roles and the mechanism family without rewriting
+frame data.
 
-- `kind === "state"` or `role === "support"` → support column (left panel)
-- `role === "primary"` or undefined non-state → unified stage flex column
-- `role === "co-primary"` or `role === "context"` → unified stage flex column (stacked with primary)
-- `role === "secondary"` → stage auxiliary rail (separate resizable panel)
-- `role === "tertiary"` → support column legacy fallback
-
-This is now the current runtime implementation contract.
-The key pedagogical correction is that `secondary` no longer means "smaller stage panel".
-It means "true auxiliary execution aid".
-
-### Unified stage-core composition
-
-Co-primary, primary, and context primitives all render inside **one flex column** with `items-center` and `m-auto` centering. They stack vertically as a single group: co-primaries first, then primary, then context.
-
-This design ensures that related stage-core views always compose as one cohesive unit instead of being separated into disconnected regions. Each view takes its natural width and all center-align together.
+- Primary spatial views (tree, call-tree, graph, grid) own the dominant
+  responsive world. A co-primary stack docks beside its tree; a co-primary
+  input array docks above its heap; a co-primary queue, deque or output
+  sequence docks below the spatial/linear world. Related context stays
+  inside the stage.
+- True secondary aids (recursive call stack and memo table) occupy a
+  narrow adjacent rail and scroll independently. The primary scene can
+  still use the remaining width and height.
+- `support` and legacy `tertiary` state stay beside source in the right
+  inspector except for a standalone primary array with scalar state:
+  place those *same* support primitives under the array. This is a
+  presentation decision, not a role mutation. Show actual changed scalar
+  values from the previous verified frame beside current values; never
+  fabricate a historical value or simulate the next state.
+- The curriculum navigator, case controls, inspector and transport are
+  shell surfaces, not algorithm primitives. The navigator can collapse;
+  Focus expands just the stage. Neither operation changes the runtime.
 
 ### Independent scroll regions
 
-The unified stage-core region and auxiliary rail scroll independently. The outer stage container uses `overflow-hidden` so no scroll leaks. Each region owns its own overflow:
+Desktop uses the available width/height with a flat scene and compact
+mechanism docks, rather than intrinsic shrink-to-fit cards stacked in
+the middle. Primary cell and spatial geometry scale to the actual scene
+viewport; narrow/dense diagrams may scroll **within** their primitive
+instead of shrinking to an illegible scale. Render explicit statuses,
+front/back position, output ordering, and semantic pointer targets using
+the same frame. The right inspector and secondary execution aids own
+their own overflow; no desktop or phone horizontal page scrolling.
 
-- Stage-core: `overflow-auto` with `m-auto` flex centering — content centers when smaller than viewport, scrolls normally when overflowing.
-- Secondary aid rail: `overflow-y-auto` — auxiliary aids stack vertically via `grid auto-rows-max`.
+On a phone use visual-first tabs for trace, code/state, and genuine
+secondary context. Stage-core companions stack after the primary world,
+and quick jumps scroll only the current scene to its actual subview.
+The spatial scrollport has a bounded viewport-dependent height: its
+previous drawing must not determine its next measured viewport after
+resizing. These are not frame-navigation actions.
 
 ## Primitive-Specific Requirements
 

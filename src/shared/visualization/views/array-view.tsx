@@ -1,3 +1,5 @@
+import { trackStyle } from "./mechanism-sizing"
+import { MechanismAnnotations, MechanismLegend } from "./mechanism-parts"
 import { LayoutGroup, motion } from "motion/react"
 
 import type { ArrayPrimitiveFrameState } from "@/entities/visualization/primitives"
@@ -28,12 +30,16 @@ export function ArrayView({
     ])
   )
   return (
-    <PrimitiveShell primitive={primitive}>
-      <div className="overflow-x-auto overflow-y-clip pb-1">
+    <PrimitiveShell primitive={primitive} className="linear-primitive">
+      <div className="mechanism-scroll">
         <LayoutGroup id={`${primitive.id}-array`}>
           <div
             ref={rootRef}
-            className="relative flex min-w-max items-start gap-3 px-5 pt-14 pb-14"
+            className="mechanism-track"
+            data-track-kind="array"
+            data-has-pointers={Boolean(primitive.pointers?.length)}
+            data-has-annotations={Boolean(primitive.annotations?.length)}
+            style={trackStyle(primitive.data.cells.length, primitive.pointers)}
           >
             <PointerLayer
               pointers={primitive.pointers ?? []}
@@ -47,7 +53,7 @@ export function ArrayView({
                 <div
                   key={cell.id}
                   ref={registerTarget(cell.id)}
-                  className="flex w-12 shrink-0 flex-col items-center gap-2"
+                  className="mechanism-slot"
                 >
                   <motion.div
                     transition={transitions.highlight}
@@ -57,7 +63,7 @@ export function ArrayView({
                         : undefined
                     }
                     className={cn(
-                      "flex size-12 flex-col items-center justify-center rounded-xl border font-mono",
+                      "mechanism-cell",
                       "transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out",
                       highlight
                         ? highlightToneClasses[highlight.tone]
@@ -68,20 +74,22 @@ export function ArrayView({
                     )}
                     data-highlight-tone={highlight?.tone ?? "default"}
                   >
-                    <span className="text-sm leading-none font-semibold">
-                      {cell.value}
-                    </span>
+                    <span className="mechanism-value">{cell.value}</span>
                   </motion.div>
 
-                  <div className="font-mono text-[11px] leading-none text-muted-foreground">
-                    {cell.index}
-                  </div>
+                  <div className="mechanism-index">{cell.index}</div>
+                  <MechanismAnnotations
+                    annotations={(primitive.annotations ?? []).filter(
+                      (a) => a.targetId === cell.id
+                    )}
+                  />
                 </div>
               )
             })}
           </div>
         </LayoutGroup>
       </div>
+      <MechanismLegend highlights={primitive.highlights ?? []} />
     </PrimitiveShell>
   )
 }

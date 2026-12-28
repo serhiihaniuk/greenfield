@@ -118,6 +118,18 @@ Phase 9 hardening is now active.
 
 **Interview Lab update.** Ten verified lessons are registered, including Rotting Oranges and Word Break. The optional Study map, prediction drill, and per-input frame pins sit above the canonical player; they do not introduce a parallel simulator. Progress is lesson-local browser data, never a certification. Word Break's prefix-state decisions are independently verified and have dedicated goldens. See the README for a concrete first session.
 
+**Studio overhaul.** The learning workspace now uses a persistent collapsible
+curriculum, explicit case controls, dominant mechanism-specific scene,
+responsive right execution inspector and fixed transport. Replaced the small
+center-stacked panels with native responsive spatial geometry and compact
+companion docks across all ten lessons. Preserved verified trace, projection,
+goldens and exact-input pins. Standalone array state and adjacent scalar value
+changes are integrated into the scene; a source wrap control and phone scene
+jumps keep evidence accessible. See canonical primitive and runtime specs
+for the new composition contract. Earlier Phase 9 bullets below are
+historical implementation milestones, not the current layout.
+
+
 Completed so far:
 
 - greenfield workspace created
@@ -201,7 +213,7 @@ Continue Phase 9 from the plan:
 
 1. continue the hardening pass across the ten registered, verified lessons, including the first grid traversal (Rotting Oranges) and prefix DP (Word Break); keep the study map, prediction drill, and boundary-track geometry in regression coverage
 2. prioritize visual QA, viewport QA, and custom-input QA across the expanded lesson set before adding more breadth
-3. retune dense lesson stage composition now that execution visuals share the stage while code-state panels stay beside code
+3. continue dense input geometry and legibility QA with the new mechanism-specific Studio layouts and source wrapping
 4. audit all flagship lessons against the new pedagogical stage roles so the shell can stop treating mechanism views as generic side panels
 5. continue expanding cross-view execution tokens from the first array pilots into recursion, then into later code-trace rendering once the token contract feels stable
 6. continue the remaining visual hardening pass across flagship lessons now that the non-visual shell audit is complete

@@ -1,7 +1,16 @@
-import { useEffect, useEffectEvent, useMemo, useState, useCallback } from "react"
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useCallback,
+  type CSSProperties,
+} from "react"
 import { useNavigate } from "react-router"
 import {
-  BookOpenIcon,
+  ChevronDownIcon,
+  SearchIcon,
+  ZapIcon,
   PlayIcon,
   PauseIcon,
   EllipsisIcon,
@@ -21,17 +30,22 @@ import { PracticeCoach } from "@/features/interview-lab/practice-coach"
 import { StudyMap } from "@/features/interview-lab/study-map"
 import { LabHeader, type MobileView } from "@/features/interview-lab/lab-header"
 import { FramePin } from "@/features/interview-lab/frame-pin"
+import { CurriculumRail } from "@/features/interview-lab/curriculum-rail"
+import { ExecutionInspector } from "@/features/interview-lab/execution-inspector"
+import { StudioStage } from "@/widgets/lesson-player/studio-stage"
+import { inlineStateFor } from "@/widgets/lesson-player/studio-stage-model"
+import type { PlaybackSpeed } from "@/features/player/types"
 import "@/features/interview-lab/lab.css"
 import { listLessons } from "@/domains/lessons/loaders"
-import { listCatalogEntries } from "@/domains/lessons/catalog"
-import { narrationPlainText } from "@/domains/projection/narration"
+import {
+  listCatalogEntries,
+  mechanismLabels,
+  difficultyLabels,
+} from "@/domains/lessons/catalog"
 import type { Frame } from "@/domains/projection/types"
 import { defineCodeTracePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type { PrimitiveFrameState } from "@/entities/visualization/types"
-import {
-  CommandShortcutHints,
-  CommandTooltipShortcut,
-} from "@/features/commands/shortcut-presentation"
+import { CommandShortcutHints } from "@/features/commands/shortcut-presentation"
 import { useCommandHotkeys } from "@/features/commands/use-command-hotkeys"
 import { isCommandEnabled, type AppCommand } from "@/features/commands/types"
 import {
@@ -53,8 +67,7 @@ import { PresetStudioDialog } from "@/widgets/lesson-player/preset-studio-dialog
 import { VerificationBlockerDialog } from "@/widgets/lesson-player/verification-blocker-dialog"
 import { ProblemSelectorDialog } from "@/features/problem-selector/problem-selector-dialog"
 import { collectRelatedIssues } from "@/widgets/author-review/model"
-import { PrimitiveRenderer } from "@/shared/visualization/primitive-renderer"
-import { NarrationCard } from "@/shared/visualization/views/narration-view"
+
 import { Button } from "@/shared/ui/button"
 import { Badge } from "@/shared/ui/badge"
 import {
@@ -76,13 +89,6 @@ import {
   SelectValue,
 } from "@/shared/ui/select"
 import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/shared/ui/resizable"
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/shared/ui/tooltip"
-import { Kbd } from "@/shared/ui/kbd"
-import {
   Dialog,
   DialogDescription,
   DialogContent,
@@ -96,7 +102,6 @@ type LessonPlayerProps = {
   lessonId?: string
 }
 
-const CANVAS_KINDS = new Set(["tree", "call-tree", "graph"])
 const STATIC_COMMANDS = getStaticLessonCommands()
 
 type StageCompositionRole =
@@ -163,12 +168,10 @@ function splitPrimitives(primitives: PrimitiveFrameState[]) {
     primaryPrimitives:
       primaryPrimitives.length > 0
         ? primaryPrimitives
-        : primitives.filter(
-            (primitive) => {
-              const role = getStageCompositionRole(primitive)
-              return role !== "support" && role !== "secondary"
-            }
-          ),
+        : primitives.filter((primitive) => {
+            const role = getStageCompositionRole(primitive)
+            return role !== "support" && role !== "secondary"
+          }),
     supportPrimitives,
     coPrimaryPrimitives,
     secondaryPrimitives,
@@ -180,13 +183,17 @@ function buildCodeTracePrimitive(
   code: CodePresentation | undefined,
   activeFrame: Frame | undefined
 ) {
-  const decoratedCode = decorateCodePresentationWithExecutionTokens(code, activeFrame)
+  const decoratedCode = decorateCodePresentationWithExecutionTokens(
+    code,
+    activeFrame
+  )
 
   return defineCodeTracePrimitiveFrameState({
     id: "code-trace",
     kind: "code-trace",
     title: "Code Trace",
-    subtitle: "Active line highlighting stays synchronized to the current frame.",
+    subtitle:
+      "Active line highlighting stays synchronized to the current frame.",
     data: {
       lines: decoratedCode?.lines ?? [],
       activeLineId: activeFrame?.codeLine,
@@ -237,29 +244,52 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   } = useLessonPlayerStore((state) => state)
 
   const [studyMapOpen, setStudyMapOpen] = useState(false)
+  const [curriculumVisible, setCurriculumVisible] = useState(true)
+  const [focusMode, setFocusMode] = useState(false)
   const [practiceTrace, setPracticeTrace] = useState<Frame[] | null>(null)
   const [mobileView, setMobileView] = useState<MobileView>("trace")
   const [studyProgress, setStudyProgress] = useState(loadProgress)
-  const practicing = practiceTrace === frames && frames.length > 0 && verification?.isValid === true
-  const checkpoints = useMemo(() =>
-    verification?.isValid && lesson ? buildCheckpoints(lesson.id, trace, frames) : [],
-    [lesson, frames, trace, verification])
+  const practicing =
+    practiceTrace === frames &&
+    frames.length > 0 &&
+    verification?.isValid === true
+  const checkpoints = useMemo(
+    () =>
+      verification?.isValid && lesson
+        ? buildCheckpoints(lesson.id, trace, frames)
+        : [],
+    [lesson, frames, trace, verification]
+  )
   const eventIds = useMemo(() => frames.map((f) => f.sourceEventId), [frames])
-  const pinIdentity = useMemo(() => JSON.stringify([approachId, parsedInput, frames.length]), [approachId, parsedInput, frames.length])
+  const pinIdentity = useMemo(
+    () => JSON.stringify([approachId, parsedInput, frames.length]),
+    [approachId, parsedInput, frames.length]
+  )
   const closePractice = useCallback(() => {
     setPracticeTrace(null)
-    window.requestAnimationFrame(() => document.getElementById("lab-practice-trigger")?.focus({preventScroll:true}))
+    window.requestAnimationFrame(() =>
+      document
+        .getElementById("lab-practice-trigger")
+        ?.focus({ preventScroll: true })
+    )
   }, [])
   useEffect(() => {
     if (!practicing) return
-    const handleKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); closePractice() } }
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        closePractice()
+      }
+    }
     window.addEventListener("keydown", handleKey)
     return () => window.removeEventListener("keydown", handleKey)
   }, [practicing, closePractice])
 
   const [codePresentation, setCodePresentation] = useState<CodePresentation>()
   const [presetStudioOpen, setPresetStudioOpen] = useState(false)
-  const [presetStudioView, setPresetStudioView] = useState<"presets" | "custom">("presets")
+  const [presetStudioView, setPresetStudioView] = useState<
+    "presets" | "custom"
+  >("presets")
   const [hotkeysOpen, setHotkeysOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
   const [problemSelectorOpen, setProblemSelectorOpen] = useState(false)
@@ -271,8 +301,12 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   const previousVisibleFrame =
     currentFrameIndex > 0 ? frames[currentFrameIndex - 1] : undefined
   const nextVisibleFrame =
-    currentFrameIndex + 1 < frames.length ? frames[currentFrameIndex + 1] : undefined
-  const activeEvent = trace.find((event) => event.id === activeFrame?.sourceEventId)
+    currentFrameIndex + 1 < frames.length
+      ? frames[currentFrameIndex + 1]
+      : undefined
+  const activeEvent = trace.find(
+    (event) => event.id === activeFrame?.sourceEventId
+  )
   const activePrimitives = useMemo(
     () => activeFrame?.primitives ?? [],
     [activeFrame]
@@ -283,12 +317,18 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     coPrimaryPrimitives,
     secondaryPrimitives,
     contextPrimitives,
-  } =
-    splitPrimitives(activePrimitives)
-  const hasSupportPrimitives = supportPrimitives.length > 0
+  } = splitPrimitives(activePrimitives)
+  const inlineState = inlineStateFor(
+    primaryPrimitives,
+    supportPrimitives,
+    coPrimaryPrimitives
+  )
+  const inspectorState = supportPrimitives.filter(
+    (primitive) => !inlineState.some((item) => item.id === primitive.id)
+  )
   const hasSecondaryStage = secondaryPrimitives.length > 0
-  const hasExpansiveSecondary = secondaryPrimitives.some((p) =>
-    CANVAS_KINDS.has(p.kind)
+  const activeCatalogEntry = catalogEntries.find(
+    (entry) => entry.id === lesson?.id
   )
   const currentFrameLabel =
     frames.length === 0 ? "0/0" : `${currentFrameIndex + 1}/${frames.length}`
@@ -296,14 +336,25 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   const verificationBlocked = verification?.isValid === false
   const learnerModeBlocked = verificationBlocked && !authorMode
   const verificationBlockerOpen = learnerModeBlocked && !presetStudioOpen
-  const blockingIssues = collectRelatedIssues(verification, activeFrame, activeEvent, 3)
-  const codeTracePrimitive = buildCodeTracePrimitive(codePresentation, activeFrame)
+  const blockingIssues = collectRelatedIssues(
+    verification,
+    activeFrame,
+    activeEvent,
+    3
+  )
+  const codeTracePrimitive = buildCodeTracePrimitive(
+    codePresentation,
+    activeFrame
+  )
   const activePreset =
-    approach?.presets.find((preset) => preset.id === selectedPresetId) ?? approach?.presets[0]
+    approach?.presets.find((preset) => preset.id === selectedPresetId) ??
+    approach?.presets[0]
 
   const inspectFrameById = useCallback(
     (frameId: string) => {
-      const frameIndex = frames.findIndex((candidate) => candidate.id === frameId)
+      const frameIndex = frames.findIndex(
+        (candidate) => candidate.id === frameId
+      )
       if (frameIndex >= 0) {
         scrubTo(frameIndex)
       }
@@ -358,7 +409,9 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   useEffect(() => {
     if (
       selectedPrimitiveId &&
-      !activePrimitives.some((primitive) => primitive.id === selectedPrimitiveId)
+      !activePrimitives.some(
+        (primitive) => primitive.id === selectedPrimitiveId
+      )
     ) {
       setSelectedPrimitiveId(undefined)
     }
@@ -370,16 +423,22 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
 
   useEffect(() => {
     if (playbackStatus !== "playing") return
-    const timer = window.setTimeout(stepPlayback, PLAYBACK_SPEED_MS[playbackSpeed])
+    const timer = window.setTimeout(
+      stepPlayback,
+      PLAYBACK_SPEED_MS[playbackSpeed]
+    )
     return () => {
       window.clearTimeout(timer)
     }
   }, [currentFrameIndex, playbackSpeed, playbackStatus])
 
-  const openPresetStudio = useCallback((view: "presets" | "custom" = "presets") => {
-    setPresetStudioView(view)
-    setPresetStudioOpen(true)
-  }, [])
+  const openPresetStudio = useCallback(
+    (view: "presets" | "custom" = "presets") => {
+      setPresetStudioView(view)
+      setPresetStudioOpen(true)
+    },
+    []
+  )
 
   const togglePlayback = useCallback(
     () => (playbackStatus === "playing" ? pause() : play()),
@@ -453,13 +512,13 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
       togglePlayback,
     ]
   )
-  const paletteCommands = useMemo(
-    () => buildLessonCommandPalette(),
-    []
-  )
+  const paletteCommands = useMemo(() => buildLessonCommandPalette(), [])
   // A palette choice is dispatched after the palette closes. Keyboard commands
   // still use the real modal state and cannot advance the trace behind it.
-  const paletteContext = useMemo(() => ({ ...commandContext, commandOpen: false }), [commandContext])
+  const paletteContext = useMemo(
+    () => ({ ...commandContext, commandOpen: false }),
+    [commandContext]
+  )
   const paletteGroups = useMemo(
     () => Object.entries(groupVisibleCommands(paletteCommands, paletteContext)),
     [paletteContext, paletteCommands]
@@ -480,7 +539,10 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     []
   )
 
-  useCommandHotkeys(practicing || studyMapOpen ? [] : hotkeyCommands, commandContext)
+  useCommandHotkeys(
+    practicing || studyMapOpen ? [] : hotkeyCommands,
+    commandContext
+  )
 
   const runCommand = useCallback(
     (command: AppCommand<LessonPlayerCommandContext>) => {
@@ -503,211 +565,187 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   const auditCommand = commandById.get("toggle-audit")
   const shortcutsCommand = commandById.get("toggle-hotkeys")
 
+  function showStudyMap() {
+    pause()
+    setStudyProgress(loadProgress())
+    setStudyMapOpen(true)
+  }
+
+  function chooseLesson(slug: string) {
+    setStudyMapOpen(false)
+    setMobileView("trace")
+    navigate("/lessons/" + slug)
+  }
+
+  const caseControls = (
+    <div className="studio-case-controls" aria-label="Execution scenario">
+      <button
+        type="button"
+        className="studio-case-picker"
+        aria-label="Open preset studio"
+        disabled={practicing}
+        onClick={() =>
+          presetStudioCommand
+            ? runCommand(presetStudioCommand)
+            : openPresetStudio()
+        }
+      >
+        <span className="studio-case-label">{inputSource === "custom" ? "custom" : "Case"}</span>
+        <span className="studio-case-name">
+          {inputSource === "custom"
+            ? "Your input"
+            : (activePreset?.label ?? "Choose example")}
+        </span>
+        <ChevronDownIcon size={16} aria-hidden="true" />
+      </button>
+      <span className="studio-case-separator" />
+      <Select
+        value={approachId || null}
+        disabled={practicing}
+        onValueChange={(value) => value && setApproachId(value)}
+      >
+        <SelectTrigger
+          size="sm"
+          aria-label="Approach"
+          className="studio-approach"
+        >
+          <SelectValue placeholder="Approach" className="studio-approach-label">
+            {approach?.label ?? "Approach"}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>Approaches</SelectLabel>
+            {lesson?.approaches.map((entry) => (
+              <SelectItem key={entry.id} value={entry.id}>
+                {entry.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <button
+        type="button"
+        className="studio-ghost-icon studio-edit-input"
+        aria-label="Custom input"
+        title="Edit the example input"
+        disabled={
+          practicing ||
+          (customInputCommand
+            ? commandDisabled(customInputCommand, commandContext)
+            : false)
+        }
+        onClick={() => customInputCommand && runCommand(customInputCommand)}
+      >
+        <SlidersHorizontalIcon size={18} />
+        <span>Edit input</span>
+      </button>
+    </div>
+  )
+
+  const effectiveMobileView =
+    mobileView === "context" && !hasSecondaryStage ? "trace" : mobileView
   return (
-    <main className="lab-shell mx-auto flex h-svh max-w-960 flex-col overflow-hidden bg-background text-foreground" data-mobile-view={mobileView === "context" && !hasSecondaryStage ? "trace" : mobileView}>
+    <main
+      className="lab-shell"
+      data-mobile-view={effectiveMobileView}
+      data-nav={curriculumVisible && !practicing && !focusMode}
+      data-focus={focusMode}
+      data-practicing={practicing}
+    >
       <LabHeader
         title={lesson?.title}
         lessonId={lesson?.id}
+        difficulty={
+          activeCatalogEntry
+            ? difficultyLabels[activeCatalogEntry.difficulty]
+            : undefined
+        }
+        mechanism={
+          activeCatalogEntry?.mechanisms[0]
+            ? mechanismLabels[activeCatalogEntry.mechanisms[0]]
+            : undefined
+        }
         practicing={practicing}
-        canPredict={checkpoints.length > 0 && verification?.isValid === true && !authorMode}
+        canPredict={
+          checkpoints.length > 0 &&
+          verification?.isValid === true &&
+          !authorMode
+        }
         mobileView={mobileView}
         onMobileView={setMobileView}
         hasSecondaryStage={hasSecondaryStage}
-        onShowMap={() => { pause(); setStudyProgress(loadProgress()); setStudyMapOpen(true) }}
+        curriculumVisible={curriculumVisible}
+        onToggleCurriculum={() => setCurriculumVisible((visible) => !visible)}
+        focusMode={focusMode}
+        onToggleFocus={() => setFocusMode((enabled) => !enabled)}
+        onShowMap={showStudyMap}
         onExit={closePractice}
         onStart={() => {
           if (!checkpoints[0]) return
           pause()
           scrubTo(checkpoints[0].before)
           setMobileView("trace")
+          setFocusMode(false)
           setPracticeTrace(frames)
         }}
       />
-      <div className="lab-workspace relative min-h-0 flex-1">
-        <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel
-            id="left"
-            defaultSize="27%"
-            minSize="12%"
-            maxSize="45%"
-            collapsible
-            collapsedSize="0%"
-          >
-            <div
-              data-testid="support-column"
-              className="flex h-full min-h-0 flex-col"
-            >
-              <div className="lab-rail-label"><span className="lab-kicker">Execution notes</span><span className="lab-index">{activeFrame?.codeLine ?? ""}</span></div>
-              {hasSupportPrimitives ? (
-                <div
-                  data-testid="support-primitives-region"
-                  className="shrink-0 border-b border-border/20 px-3 py-3"
-                >
-                  <div className="grid auto-rows-max gap-2">
-                    {supportPrimitives.map((primitive) => (
-                      <PrimitiveRenderer
-                        key={primitive.id}
-                        primitive={primitive}
-                        role="secondary"
-                        selectedPrimitiveId={selectedPrimitiveId}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
 
-              <div className="max-h-[50%] min-h-0 shrink overflow-y-auto border-b border-border/20 px-4 py-3">
-                <NarrationCard
-                  summary={activeFrame?.narration.summary ?? ""}
-                  segments={activeFrame?.narration.segments ?? []}
-                  codeLine={activeFrame?.codeLine}
-                  visualChangeType={activeFrame?.visualChangeType}
-                  frameId={activeFrame?.id}
-                  blocked={learnerModeBlocked || !activeFrame}
-                  placeholder={
-                    learnerModeBlocked
-                      ? "Learner mode is blocked until verification issues are inspected in lesson audit."
-                      : "Load a lesson to begin playback."
-                  }
-                />
-                {!learnerModeBlocked && activeFrame?.narration.reason && <details className="lab-why">
-                  <summary>Why this step?</summary>
-                  <p>{narrationPlainText(activeFrame.narration.reason.segments)}</p>
-                  {activeFrame.narration.implication && <p>{narrationPlainText(activeFrame.narration.implication.segments)}</p>}
-                </details>}
-              </div>
+      <div className="lab-workspace">
+        <aside className="studio-navigator">
+          <CurriculumRail
+            entries={catalogEntries}
+            activeLessonId={lesson?.id}
+            progress={studyProgress}
+            onSelect={chooseLesson}
+            onOpenMap={showStudyMap}
+          />
+        </aside>
 
-              <div
-                data-testid="reference-column"
-                className="flex min-h-30 flex-1 flex-col overflow-hidden"
-              >
-                <PrimitiveRenderer primitive={codeTracePrimitive} role="reference" />
-                {failure ? (
-                  <div className="shrink-0 border-t border-destructive/30 bg-destructive/8 px-3 py-2">
-                    <div className="text-xs font-medium text-destructive">
-                      Runtime failure · {failure.kind}
-                    </div>
-                    <p className="mt-1 text-xs text-destructive/80">{failure.message}</p>
-                  </div>
-                ) : null}
-              </div>
+        <StudioStage
+          runIdentity={(lesson?.id ?? "none") + pinIdentity}
+          frame={activeFrame}
+          previousFrame={previousVisibleFrame}
+          primary={primaryPrimitives}
+          companions={coPrimaryPrimitives}
+          context={contextPrimitives}
+          secondary={secondaryPrimitives}
+          inlineState={inlineState}
+          selectedPrimitiveId={selectedPrimitiveId}
+          caseControls={caseControls}
+          practicing={practicing}
+          verified={verification?.isValid === true}
+        />
+
+        <div
+          id="left"
+          data-testid="support-column"
+          className="studio-reference"
+        >
+          <ExecutionInspector
+            lessonId={lesson?.id}
+            frame={activeFrame}
+            frameIndex={currentFrameIndex}
+            frameCount={frames.length}
+            codePrimitive={codeTracePrimitive}
+            statePrimitives={inspectorState}
+            selectedPrimitiveId={selectedPrimitiveId}
+            previousFrame={previousVisibleFrame}
+            nextFrame={nextVisibleFrame}
+            practicing={practicing}
+            blockedMessage={
+              learnerModeBlocked
+                ? "Learner mode is blocked until verification issues are inspected in lesson audit."
+                : undefined
+            }
+          />
+          {failure && (
+            <div className="studio-runtime-failure">
+              <strong>Runtime failure · {failure.kind}</strong>
+              <p>{failure.message}</p>
             </div>
-          </ResizablePanel>
-
-          <ResizableHandle withHandle />
-
-          <ResizablePanel id="stage" defaultSize="73%" minSize="30%">
-            <div
-              data-testid="stage-visual-grid"
-              className="h-full overflow-hidden"
-            >
-              {hasSecondaryStage ? (
-                <ResizablePanelGroup orientation="horizontal">
-                  <ResizablePanel
-                    id="stage-main"
-                    defaultSize={hasExpansiveSecondary ? "72%" : "78%"}
-                    minSize="30%"
-                  >
-                    <section
-                      data-testid="stage-scroll-region"
-                      className="flex h-full min-h-0 overflow-auto"
-                    >
-                      <div
-                        data-testid="stage-primary-region"
-                        className="m-auto flex flex-col items-center gap-4 p-4"
-                      >
-                        {coPrimaryPrimitives.map((primitive) => (
-                          <PrimitiveRenderer
-                            key={primitive.id}
-                            primitive={primitive}
-                            role="primary"
-                            selectedPrimitiveId={selectedPrimitiveId}
-                          />
-                        ))}
-                        {primaryPrimitives.map((primitive) => (
-                          <PrimitiveRenderer
-                            key={primitive.id}
-                            primitive={primitive}
-                            role="primary"
-                            selectedPrimitiveId={selectedPrimitiveId}
-                          />
-                        ))}
-                        {contextPrimitives.map((primitive) => (
-                          <PrimitiveRenderer
-                            key={primitive.id}
-                            primitive={primitive}
-                            role="secondary"
-                            selectedPrimitiveId={selectedPrimitiveId}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  </ResizablePanel>
-                  <ResizableHandle withHandle />
-                  <ResizablePanel
-                    id="stage-secondary"
-                    defaultSize={hasExpansiveSecondary ? "28%" : "22%"}
-                    minSize="14%"
-                    maxSize="42%"
-                    collapsible
-                    collapsedSize="0%"
-                  >
-                    <aside
-                      data-testid="stage-secondary-region"
-                      className="h-full overflow-y-auto border-l border-border/20 p-4"
-                    >
-                      <div className="grid auto-rows-max gap-3">
-                        {secondaryPrimitives.map((primitive) => (
-                          <PrimitiveRenderer
-                            key={primitive.id}
-                            primitive={primitive}
-                            role="secondary"
-                            selectedPrimitiveId={selectedPrimitiveId}
-                          />
-                        ))}
-                      </div>
-                    </aside>
-                  </ResizablePanel>
-                </ResizablePanelGroup>
-              ) : (
-                <section
-                  data-testid="stage-scroll-region"
-                  className="flex h-full overflow-auto"
-                >
-                  <div
-                    data-testid="stage-primary-region"
-                    className="m-auto flex flex-col items-center gap-4 p-4"
-                  >
-                    {coPrimaryPrimitives.map((primitive) => (
-                      <PrimitiveRenderer
-                        key={primitive.id}
-                        primitive={primitive}
-                        role="primary"
-                        selectedPrimitiveId={selectedPrimitiveId}
-                      />
-                    ))}
-                    {primaryPrimitives.map((primitive) => (
-                      <PrimitiveRenderer
-                        key={primitive.id}
-                        primitive={primitive}
-                        role="primary"
-                        selectedPrimitiveId={selectedPrimitiveId}
-                      />
-                    ))}
-                    {contextPrimitives.map((primitive) => (
-                      <PrimitiveRenderer
-                        key={primitive.id}
-                        primitive={primitive}
-                        role="secondary"
-                        selectedPrimitiveId={selectedPrimitiveId}
-                      />
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+          )}
+        </div>
 
         <VerificationBlockerDialog
           open={verificationBlockerOpen}
@@ -732,19 +770,27 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
                   <Badge variant="outline">status {playbackStatus}</Badge>
                 </div>
                 <div>
-                  <h2 className="text-sm font-medium text-foreground">Audit the live runtime</h2>
+                  <h2 className="text-sm font-medium text-foreground">
+                    Audit the live runtime
+                  </h2>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Verification, frame diffs, narration binding, and event history stay attached to the same state the learner sees.
+                    Verification, frame diffs, narration binding, and event
+                    history stay attached to the same state the learner sees.
                   </p>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Badge
-                  variant={verification?.isValid === false ? "destructive" : "outline"}
+                  variant={
+                    verification?.isValid === false ? "destructive" : "outline"
+                  }
                 >
-                  verification {verification?.isValid === false ? "blocked" : "ok"}
+                  verification{" "}
+                  {verification?.isValid === false ? "blocked" : "ok"}
                 </Badge>
-                <Badge variant="outline">code {activeFrame?.codeLine ?? "-"}</Badge>
+                <Badge variant="outline">
+                  code {activeFrame?.codeLine ?? "-"}
+                </Badge>
                 <Badge variant="outline">
                   views{" "}
                   {primaryPrimitives.length +
@@ -760,7 +806,8 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
             </div>
             <div className="flex items-center gap-2 border-b border-border/20 px-4 py-1.5 text-xs text-muted-foreground">
               <ShieldCheckIcon className="size-3.5" />
-              Runtime audit is internal QA tooling. Use it to verify trust, not to replace the learner-facing view.
+              Runtime audit is internal QA tooling. Use it to verify trust, not
+              to replace the learner-facing view.
             </div>
             <div className="max-h-90 overflow-y-auto p-4">
               <AuthorReview
@@ -783,258 +830,293 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
         ) : null}
       </div>
 
-      {!practicing && activeFrame && !learnerModeBlocked && <p className="lab-mobile-caption"><span>{activeFrame.codeLine}</span>{activeFrame.narration.summary}</p>}
-      {practicing && lesson ? <PracticeCoach checkpoints={checkpoints} scrubTo={scrubTo} onClose={closePractice}
-        onComplete={(correct, total) => setStudyProgress(recordPractice(lesson.id, correct, total))}/> : null}
-      <footer hidden={practicing} className="lab-footer flex h-12 shrink-0 items-center gap-1 border-t border-border/40 px-2">
-        <Button
-          size="sm"
-          variant="default"
-          className="max-w-52 gap-1.5"
-          onClick={() =>
-            problemSelectorCommand ? runCommand(problemSelectorCommand) : setProblemSelectorOpen(true)
+      {!practicing && activeFrame && !learnerModeBlocked && (
+        <p className="lab-mobile-caption">
+          <span>{activeFrame.codeLine}</span>
+          {activeFrame.narration.summary}
+        </p>
+      )}
+      {practicing && lesson ? (
+        <PracticeCoach
+          checkpoints={checkpoints}
+          scrubTo={scrubTo}
+          onClose={closePractice}
+          onComplete={(correct, total) =>
+            setStudyProgress(recordPractice(lesson.id, correct, total))
           }
-          disabled={problemSelectorCommand ? commandDisabled(problemSelectorCommand, commandContext) : false}
-          aria-label="Open problem selector"
-        >
-          <BookOpenIcon data-icon="inline-start" />
-          <span className="truncate">Browse lessons</span>
-          <CommandShortcutHints command={problemSelectorCommand} />
-        </Button>
-
-        <Select
-          value={approachId || null}
-          onValueChange={(value) => value && setApproachId(value)}
-        >
-          <SelectTrigger size="sm" aria-label="Approach">
-            <SelectValue placeholder="Approach" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              <SelectLabel>Approaches</SelectLabel>
-              {lesson?.approaches.map((entry) => (
-                <SelectItem key={entry.id} value={entry.id}>
-                  {entry.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-
-        <Button
-          size="sm"
-          variant="ghost"
-          className="max-w-52 gap-1.5 text-muted-foreground"
-          onClick={() =>
-            presetStudioCommand ? runCommand(presetStudioCommand) : openPresetStudio()
-          }
-          aria-label="Open preset studio"
-        >
-          <SlidersHorizontalIcon data-icon="inline-start" />
-          <span className="truncate">
-            {inputSource === "custom" ? "Custom input" : activePreset?.label ?? "Preset studio"}
-          </span>
-          {inputSource === "custom" ? <Badge variant="secondary">custom</Badge> : null}
-          <CommandShortcutHints command={presetStudioCommand} />
-        </Button>
-
-        <div className="mx-1 h-5 border-l border-border/30" />
-
-        <div className="lab-transport flex items-center gap-0.5">
-          <Button size="icon-sm" variant="ghost" aria-label={playbackStatus === "playing" ? "Pause playback" : "Play trace"}
-            disabled={learnerModeBlocked || frames.length < 2} onClick={() => {
-              if (playbackStatus !== "playing" && currentFrameIndex === frames.length - 1) jumpToFirst()
-              togglePlayback()
-            }}>{playbackStatus === "playing" ? <PauseIcon/> : <PlayIcon/>}</Button>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => firstFrameCommand && runCommand(firstFrameCommand)}
-                  disabled={firstFrameCommand ? commandDisabled(firstFrameCommand, commandContext) : learnerModeBlocked}
-                  aria-label="First frame"
-                />
-              }
-            >
-              <ChevronFirstIcon />
-            </TooltipTrigger>
-            <TooltipContent>
-              <CommandTooltipShortcut command={firstFrameCommand}>
-                First frame
-              </CommandTooltipShortcut>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => previousFrameCommand && runCommand(previousFrameCommand)}
-                  disabled={previousFrameCommand ? commandDisabled(previousFrameCommand, commandContext) : learnerModeBlocked}
-                  aria-label="Previous frame"
-                />
-              }
-            >
-              <ChevronLeftIcon className="!size-4 stroke-[2.5]" data-icon="inline-start" />
-              Prev
-              <Kbd keys={["A"]} />
-            </TooltipTrigger>
-            <TooltipContent>
-              <CommandTooltipShortcut command={previousFrameCommand}>
-                Previous
-              </CommandTooltipShortcut>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => nextFrameCommand && runCommand(nextFrameCommand)}
-                  disabled={nextFrameCommand ? commandDisabled(nextFrameCommand, commandContext) : learnerModeBlocked}
-                  aria-label="Next frame"
-                />
-              }
-            >
-              <Kbd keys={["D"]} />
-              Next
-              <ChevronRightIcon className="!size-4 stroke-[2.5]" data-icon="inline-end" />
-            </TooltipTrigger>
-            <TooltipContent>
-              <CommandTooltipShortcut command={nextFrameCommand}>
-                Next
-              </CommandTooltipShortcut>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => lastFrameCommand && runCommand(lastFrameCommand)}
-                  disabled={lastFrameCommand ? commandDisabled(lastFrameCommand, commandContext) : learnerModeBlocked}
-                  aria-label="Last frame"
-                />
-              }
-            >
-              <ChevronLastIcon />
-            </TooltipTrigger>
-            <TooltipContent>
-              <CommandTooltipShortcut command={lastFrameCommand}>
-                Last frame
-              </CommandTooltipShortcut>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  onClick={() => resetPlaybackCommand && runCommand(resetPlaybackCommand)}
-                  disabled={resetPlaybackCommand ? commandDisabled(resetPlaybackCommand, commandContext) : learnerModeBlocked}
-                  aria-label="Reset playback"
-                />
-              }
-            >
-              <RotateCcwIcon />
-            </TooltipTrigger>
-            <TooltipContent>
-              <CommandTooltipShortcut command={resetPlaybackCommand}>
-                Reset
-              </CommandTooltipShortcut>
-            </TooltipContent>
-          </Tooltip>
-        </div>
-
-        <div className="mx-1 h-5 border-l border-border/30" />
-
-        <input
-          aria-label="Timeline"
-          className="h-1 min-w-0 flex-1 accent-primary"
-          disabled={frames.length <= 1 || learnerModeBlocked}
-          max={Math.max(frames.length - 1, 0)}
-          min={0}
-          onChange={(event) => scrubTo(Number(event.currentTarget.value))}
-          step={1}
-          type="range"
-          value={Math.min(currentFrameIndex, Math.max(frames.length - 1, 0))}
         />
-        <span className="ml-1.5 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-          {currentFrameLabel}
-        </span>
-
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="icon-xs"
-                variant={presetStudioOpen ? "secondary" : "ghost"}
-                onClick={() => customInputCommand && runCommand(customInputCommand)}
-                disabled={customInputCommand ? commandDisabled(customInputCommand, commandContext) : false}
-                aria-label="Custom input"
-              />
+      ) : null}
+      <footer hidden={practicing} className="lab-footer">
+        <div className="studio-scrub-row">
+          <div className="studio-step-label" aria-hidden="true">
+            <span>Step</span>
+            <strong>
+              {String(frames.length ? currentFrameIndex + 1 : 0).padStart(
+                2,
+                "0"
+              )}
+            </strong>
+            <span>/ {frames.length}</span>
+          </div>
+          <div
+            className="studio-timeline"
+            style={
+              {
+                "--studio-progress": `${frames.length > 1 ? (currentFrameIndex / (frames.length - 1)) * 100 : 0}%`,
+              } as CSSProperties
             }
           >
-            <SlidersHorizontalIcon />
-          </TooltipTrigger>
-          <TooltipContent>Preset studio</TooltipContent>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="xs"
-                variant={learnerModeBlocked ? "destructive" : authorMode ? "secondary" : "ghost"}
-                onClick={() => auditCommand && runCommand(auditCommand)}
-                disabled={auditCommand ? commandDisabled(auditCommand, commandContext) : false}
+            <div className="studio-timeline-track" aria-hidden="true">
+              {checkpoints.map((checkpoint) => (
+                <span
+                  key={checkpoint.id}
+                  className="studio-timeline-mark"
+                  style={{
+                    left: `${(checkpoint.before / Math.max(1, frames.length - 1)) * 100}%`,
+                  }}
+                  title="Prediction checkpoint"
+                />
+              ))}
+            </div>
+            <input
+              aria-label="Timeline"
+              disabled={frames.length <= 1 || learnerModeBlocked}
+              max={Math.max(frames.length - 1, 0)}
+              min={0}
+              onChange={(event) => scrubTo(Number(event.currentTarget.value))}
+              step={1}
+              type="range"
+              value={Math.min(
+                currentFrameIndex,
+                Math.max(frames.length - 1, 0)
+              )}
+            />
+          </div>
+          <span className="studio-scrub-caption">
+            {playbackStatus === "playing"
+              ? "Playing"
+              : playbackStatus === "ended"
+                ? "Complete"
+                : "Step through"}
+          </span>
+        </div>
+        <div className="studio-control-row">
+          <div className="studio-transport-left">
+            <button
+              type="button"
+              className="studio-tool-button"
+              aria-label="Open problem selector"
+              onClick={() =>
+                problemSelectorCommand
+                  ? runCommand(problemSelectorCommand)
+                  : setProblemSelectorOpen(true)
+              }
+              disabled={
+                problemSelectorCommand
+                  ? commandDisabled(problemSelectorCommand, commandContext)
+                  : false
+              }
+            >
+              <SearchIcon size={18} />
+              <span>Find a lesson</span>
+              <CommandShortcutHints command={problemSelectorCommand} />
+            </button>
+            {lesson && activeFrame && verification?.isValid && (
+              <FramePin
+                key={lesson.id + pinIdentity}
+                lesson={lesson.id}
+                run={pinIdentity}
+                eventIds={eventIds}
+                index={currentFrameIndex}
+                onJump={scrubTo}
               />
-            }
-          >
-            <ShieldCheckIcon data-icon="inline-start" />
-            Audit
-          </TooltipTrigger>
-          <TooltipContent>
-            <CommandTooltipShortcut command={auditCommand}>
-              Lesson audit
-            </CommandTooltipShortcut>
-          </TooltipContent>
-        </Tooltip>
+            )}
+          </div>
 
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                onClick={() => shortcutsCommand && runCommand(shortcutsCommand)}
-                disabled={shortcutsCommand ? commandDisabled(shortcutsCommand, commandContext) : false}
-                aria-label="Keyboard shortcuts"
-              />
-            }
-          >
-            <KeyboardIcon />
-          </TooltipTrigger>
-          <TooltipContent>
-            <CommandTooltipShortcut command={shortcutsCommand}>
-              Keyboard shortcuts
-            </CommandTooltipShortcut>
-          </TooltipContent>
-        </Tooltip>
+          <div className="lab-transport" aria-label="Playback controls">
+            <button
+              type="button"
+              className="studio-transport-icon"
+              aria-label="First frame"
+              title="First frame"
+              onClick={() => firstFrameCommand && runCommand(firstFrameCommand)}
+              disabled={
+                firstFrameCommand
+                  ? commandDisabled(firstFrameCommand, commandContext)
+                  : learnerModeBlocked
+              }
+            >
+              <ChevronFirstIcon size={21} />
+            </button>
+            <button
+              type="button"
+              className="studio-transport-step"
+              aria-label="Previous frame"
+              title="Previous frame (A or ←)"
+              onClick={() =>
+                previousFrameCommand && runCommand(previousFrameCommand)
+              }
+              disabled={
+                previousFrameCommand
+                  ? commandDisabled(previousFrameCommand, commandContext)
+                  : learnerModeBlocked
+              }
+            >
+              <ChevronLeftIcon size={20} />
+              <span>Prev</span>
+            </button>
+            <button
+              type="button"
+              className="studio-play"
+              aria-label={
+                playbackStatus === "playing" ? "Pause playback" : "Play trace"
+              }
+              title={
+                playbackStatus === "playing"
+                  ? "Pause playback (Space)"
+                  : "Play trace (Space)"
+              }
+              disabled={learnerModeBlocked || frames.length < 2}
+              onClick={() => {
+                if (
+                  playbackStatus !== "playing" &&
+                  currentFrameIndex === frames.length - 1
+                )
+                  jumpToFirst()
+                togglePlayback()
+              }}
+            >
+              {playbackStatus === "playing" ? (
+                <PauseIcon size={20} />
+              ) : (
+                <PlayIcon size={20} />
+              )}
+            </button>
+            <button
+              type="button"
+              className="studio-transport-step studio-transport-next"
+              aria-label="Next frame"
+              title="Next frame (D or →)"
+              onClick={() => nextFrameCommand && runCommand(nextFrameCommand)}
+              disabled={
+                nextFrameCommand
+                  ? commandDisabled(nextFrameCommand, commandContext)
+                  : learnerModeBlocked
+              }
+            >
+              <span>Next</span>
+              <ChevronRightIcon size={20} />
+            </button>
+            <button
+              type="button"
+              className="studio-transport-icon"
+              aria-label="Last frame"
+              title="Last frame"
+              onClick={() => lastFrameCommand && runCommand(lastFrameCommand)}
+              disabled={
+                lastFrameCommand
+                  ? commandDisabled(lastFrameCommand, commandContext)
+                  : learnerModeBlocked
+              }
+            >
+              <ChevronLastIcon size={21} />
+            </button>
+            <button
+              type="button"
+              className="studio-transport-icon studio-reset"
+              aria-label="Reset playback"
+              title="Reset playback"
+              onClick={() =>
+                resetPlaybackCommand && runCommand(resetPlaybackCommand)
+              }
+              disabled={
+                resetPlaybackCommand
+                  ? commandDisabled(resetPlaybackCommand, commandContext)
+                  : learnerModeBlocked
+              }
+            >
+              <RotateCcwIcon size={17} />
+            </button>
+          </div>
 
-        {lesson && activeFrame && verification?.isValid && <FramePin key={lesson.id + pinIdentity} lesson={lesson.id} run={pinIdentity} eventIds={eventIds} index={currentFrameIndex} onJump={scrubTo}/>}
-        <button className="lab-mobile-more" type="button" aria-label="Workspace actions" onClick={() => setCommandOpen(true)}><EllipsisIcon size={18}/></button>
-        <ThemeCustomizer className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground" />
+          <div className="studio-transport-right">
+            <Select
+              value={playbackSpeed}
+              onValueChange={(value) =>
+                value && setPlaybackSpeed(value as PlaybackSpeed)
+              }
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Playback speed"
+                className="studio-speed"
+              >
+                <ZapIcon size={15} />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>Playback speed</SelectLabel>
+                  {Object.keys(PLAYBACK_SPEED_MS).map((speed) => (
+                    <SelectItem key={speed} value={speed}>
+                      {speed}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <button
+              type="button"
+              className="studio-tool-button studio-audit"
+              aria-label="Lesson audit"
+              aria-pressed={authorMode}
+              data-blocked={learnerModeBlocked}
+              title="Inspect verification and frame diffs"
+              onClick={() => auditCommand && runCommand(auditCommand)}
+              disabled={
+                auditCommand
+                  ? commandDisabled(auditCommand, commandContext)
+                  : false
+              }
+            >
+              <ShieldCheckIcon size={18} />
+              <span>Audit</span>
+            </button>
+            <button
+              type="button"
+              className="studio-ghost-icon studio-help"
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts"
+              onClick={() => shortcutsCommand && runCommand(shortcutsCommand)}
+              disabled={
+                shortcutsCommand
+                  ? commandDisabled(shortcutsCommand, commandContext)
+                  : false
+              }
+            >
+              <KeyboardIcon size={18} />
+            </button>
+            <ThemeCustomizer className="studio-ghost-icon studio-theme" />
+            <button
+              className="studio-ghost-icon lab-mobile-more"
+              type="button"
+              aria-label="Workspace actions"
+              onClick={() => setCommandOpen(true)}
+            >
+              <EllipsisIcon size={21} />
+            </button>
+          </div>
+        </div>
       </footer>
 
-      <StudyMap open={studyMapOpen} onOpenChange={setStudyMapOpen} entries={catalogEntries} activeLessonId={lesson?.id} progress={studyProgress}
-        onChoose={(slug) => { setStudyMapOpen(false); setMobileView("trace"); navigate("/lessons/" + slug) }}/>
+      <StudyMap
+        open={studyMapOpen}
+        onOpenChange={setStudyMapOpen}
+        entries={catalogEntries}
+        activeLessonId={lesson?.id}
+        progress={studyProgress}
+        onChoose={chooseLesson}
+      />
       <CommandDialog
         open={commandOpen}
         onOpenChange={setCommandOpen}
@@ -1054,11 +1136,14 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
                   disabled={commandDisabled(command, paletteContext)}
                   onSelect={() => {
                     setCommandOpen(false)
-                    if (isCommandEnabled(command, paletteContext)) command.run(paletteContext)
+                    if (isCommandEnabled(command, paletteContext))
+                      command.run(paletteContext)
                   }}
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="truncate font-medium text-foreground">{command.title}</div>
+                    <div className="truncate font-medium text-foreground">
+                      {command.title}
+                    </div>
                     {command.description ? (
                       <div className="truncate text-xs text-muted-foreground">
                         {command.description}
@@ -1087,7 +1172,8 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
               <div className="min-w-0 space-y-1">
                 <DialogTitle>Commands & Shortcuts</DialogTitle>
                 <DialogDescription>
-                  The command layer drives buttons, hotkeys, and the task palette from the same action registry.
+                  The command layer drives buttons, hotkeys, and the task
+                  palette from the same action registry.
                 </DialogDescription>
               </div>
               <DialogHeaderClose srLabel="Close keyboard shortcuts" />

@@ -1,72 +1,136 @@
 import type { TreePrimitiveFrameState } from "@/entities/visualization/primitives"
 import { PrimitiveShell } from "@/shared/visualization/primitive-shell"
 import { layoutTree } from "@/shared/visualization/layouts/tree-layout"
+import {
+  fitSpatialPoints,
+  spatialNodeSize,
+} from "@/shared/visualization/layouts/spatial-fit"
+import {
+  useSpatialFocus,
+  useSpatialScene,
+} from "@/shared/visualization/use-spatial-scene"
 import { EdgeLayer } from "@/shared/visualization/edge-layer"
-import { cn } from "@/shared/lib/utils"
+import "../spatial-studio.css"
 
-const nodeClasses = {
-  default: "border-border/70 bg-card text-card-foreground",
-  active: "border-cyan-400/60 bg-cyan-400/10 text-cyan-50",
-  done: "border-emerald-500/45 bg-emerald-500/8 text-emerald-100",
-  found: "border-emerald-400/70 bg-emerald-400/14 text-emerald-50",
-  memo: "border-violet-400/55 bg-violet-400/10 text-violet-50",
-  base: "border-teal-400/55 bg-teal-400/10 text-teal-50",
-  dim: "border-border/50 bg-muted/12 text-muted-foreground",
+const names = {
+  default: "Pending",
+  active: "Active",
+  done: "Done",
+  found: "Committed",
+  memo: "Memoized",
+  base: "Base",
+  dim: "Inactive",
 } as const
 
-export function TreeView({ primitive }: { primitive: TreePrimitiveFrameState }) {
-  const layout = layoutTree(primitive.data.nodes)
-  const canvasWidth = Math.max(layout.width + 88, 300)
-  const canvasHeight = Math.max(layout.height + 88, 240)
+export function TreeView({
+  primitive,
+}: {
+  primitive: TreePrimitiveFrameState
+}) {
+  const { ref, size } = useSpatialScene()
+  const structure = layoutTree(primitive.data.nodes)
+  const levels = Math.max(1, ...structure.nodes.map((node) => node.depth + 1))
+  const levelGap = 32
+  const diameter = Math.max(
+    52,
+    Math.min(
+      spatialNodeSize(size, 52, 88),
+      Math.floor((size.height - (levels - 1) * levelGap - 56) / levels)
+    )
+  )
+  const layout = layoutTree(primitive.data.nodes, {
+    levelHeight: diameter + levelGap,
+    siblingWidth: diameter + 26,
+  })
+  const diagram = fitSpatialPoints(
+    layout.nodes,
+    size,
+    {
+      width: diameter,
+      height: diameter + 20,
+    },
+    { paddingY: 18 }
+  )
+  const byId = new Map(primitive.data.nodes.map((node) => [node.id, node]))
+  const statuses = [...new Set(primitive.data.nodes.map((node) => node.status))]
 
-  // Center tree content horizontally within the canvas.
-  const xs = layout.nodes.map((n) => n.x)
-  const offsetX =
-    xs.length > 0
-      ? canvasWidth / 2 - (Math.min(...xs) + Math.max(...xs)) / 2
-      : canvasWidth / 2
+  useSpatialFocus(
+    ref,
+    diagram.points.find((point) => byId.get(point.id)?.status === "active") ??
+      diagram.points.find((point) => byId.get(point.id)?.status === "found"),
+    { width: diameter, height: diameter + 20 }
+  )
 
   return (
-    <PrimitiveShell primitive={primitive}>
+    <PrimitiveShell primitive={primitive} className="studio-spatial-shell">
       <div
+        className="studio-spatial-scene"
         data-testid={`${primitive.id}-canvas`}
-        className="relative overflow-x-auto rounded-2xl border border-border/60 bg-muted/14 p-4"
-        style={{ minHeight: canvasHeight }}
+        ref={ref}
       >
-        <div className="flex min-w-max justify-center">
-          <div
-            className="relative"
-            style={{ width: canvasWidth, height: canvasHeight }}
-          >
+        <div
+          className="studio-spatial-drawing"
+          style={{ width: diagram.width, height: diagram.height }}
+        >
           <EdgeLayer
-            nodes={layout.nodes.map((node) => ({ id: node.id, x: node.x + offsetX, y: node.y + 44 }))}
+            nodes={diagram.points}
             edges={layout.edges}
             edgeHighlights={primitive.edgeHighlights}
-            width={canvasWidth}
-            height={canvasHeight}
+            width={diagram.width}
+            height={diagram.height}
           />
-          {layout.nodes.map((positioned) => {
-            const node = primitive.data.nodes.find((entry) => entry.id === positioned.id)!
+          {diagram.points.map((positioned) => {
+            const node = byId.get(positioned.id)!
             return (
               <div
                 key={node.id}
-                className={cn(
-                  "absolute flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border font-mono text-sm font-medium shadow-[0_14px_28px_rgba(2,8,23,0.22)]",
-                  nodeClasses[node.status]
-                )}
-                style={{ left: positioned.x + offsetX, top: positioned.y + 44 }}
+                className="studio-spatial-node"
+                data-spatial-node={node.id}
+                data-spatial-status={node.status}
+                data-spatial-cue={
+                  node.annotation === "next" ? "next" : undefined
+                }
+                aria-label={`Node ${node.label}: ${names[node.status]}${node.annotation ? `, ${node.annotation}` : ""}`}
+                style={{
+                  width: diameter,
+                  height: diameter,
+                  fontSize: Math.round(diameter * 0.34),
+                  left: positioned.x,
+                  top: positioned.y,
+                }}
               >
-                {node.label}
+                <span>{node.label}</span>
                 {node.annotation ? (
-                  <div className="absolute top-[calc(100%+0.4rem)] rounded-full border border-border/60 bg-background/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="studio-spatial-label">
                     {node.annotation}
-                  </div>
+                  </span>
                 ) : null}
               </div>
             )
           })}
-          </div>
         </div>
+      </div>
+      <div className="studio-spatial-legend" aria-label="Node states">
+        {statuses.map((status) => (
+          <span className="studio-legend-item" key={status}>
+            <span
+              className="studio-legend-dot"
+              data-spatial-status={status}
+              aria-hidden="true"
+            />
+            {names[status]}
+          </span>
+        ))}
+        {primitive.data.nodes.some((node) => node.annotation === "next") ? (
+          <span className="studio-legend-item">
+            <span
+              className="studio-legend-dot"
+              data-spatial-cue="next"
+              aria-hidden="true"
+            />
+            Next
+          </span>
+        ) : null}
       </div>
     </PrimitiveShell>
   )

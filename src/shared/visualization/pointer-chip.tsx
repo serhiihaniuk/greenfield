@@ -112,7 +112,7 @@ export function PointerChip({
     >
       {!pointsUp ? (
         <>
-          <span className="text-[10px] font-semibold uppercase">
+          <span className="text-[11px] font-semibold uppercase">
             {pointer.label}
           </span>
           <ArrowDownIcon className="size-4" strokeWidth={2.5} />
@@ -120,7 +120,7 @@ export function PointerChip({
       ) : (
         <>
           <ArrowDownIcon className="size-4 rotate-180" strokeWidth={2.5} />
-          <span className="text-[10px] font-semibold uppercase">
+          <span className="text-[11px] font-semibold uppercase">
             {pointer.label}
           </span>
         </>
