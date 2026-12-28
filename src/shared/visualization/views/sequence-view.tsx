@@ -5,6 +5,7 @@ import {
   PointerLayer,
   usePointerAnchorRegistry,
 } from "@/shared/visualization/pointer-overlay"
+import { BoundaryTrackView } from "./boundary-track-view"
 import { PrimitiveShell } from "@/shared/visualization/primitive-shell"
 import {
   emphasisClasses,
@@ -23,6 +24,12 @@ export function SequenceView({
       highlight,
     ])
   )
+  if (primitive.data.boundaryTrack)
+    return (
+      <PrimitiveShell primitive={primitive}>
+        <BoundaryTrackView primitive={primitive} />
+      </PrimitiveShell>
+    )
   return (
     <PrimitiveShell primitive={primitive}>
       <div className="grid gap-3">

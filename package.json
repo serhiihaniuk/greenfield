@@ -15,7 +15,8 @@
     "test:unit:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test tests/e2e/smoke.spec.ts --project=chromium",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "smoke:build": "node scripts/smoke-build.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",

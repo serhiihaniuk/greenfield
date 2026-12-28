@@ -73,6 +73,39 @@ The player must support:
 - changing approach invalidates current trace and frames and rebuilds them
 - changing input rebuilds parsed input, trace, frames, and verification
 
+## Optional prediction practice
+
+Prediction is an optional learning layer over the existing verified runtime,
+not an alternative simulator or projection mode. Normal playback and the
+author audit are unchanged.
+
+- Derive checkpoint prompts, answers, and explanations deterministically from
+  recognized semantic events, their payloads/snapshots and projected
+  `sourceEventId` references for the actual input. Do not prescribe preset
+  answers or invent questions when the trace has no appropriate event.
+- A checkpoint specifies a before-frame, an after-frame, distinct choices,
+  one unambiguous answer and a compact explanation. Every offered checkpoint
+  must point to a later verified evidence frame; the before-frame must not
+  announce the answer. Where necessary use an earlier explicit event instead
+  of the immediately previous frame. Equal or competing valid outcomes must
+  be represented accurately rather than forced into a false distinction.
+- Select a small, ordered, non-overlapping set (currently at most four), with
+  distinct concepts preferred. Some valid runs can have no checkpoint.
+  Verify checkpoint frame relationships, answer semantics and important
+  counterexamples with deterministic tests.
+- Entering practice pauses playback and scrubs to the first before-frame.
+  An answer scrubs the same player to its evidence frame; the learner sees
+  the actual visual and code state plus feedback. Advancing jumps to the
+  next question. These explicit scrub actions do not alter the underlying
+  frames or the One Visual Change requirement. Ordinary playback controls
+  and shortcuts are suspended during the drill.
+- Changing input or approach replaces the verified frame collection and
+  invalidates the active drill. Exiting returns to ordinary playback; the
+  study map is navigation and local evidence, not a second runtime.
+- Score a completed first-pass round once when the learner reaches results.
+  Partial runs are not saved. Reviewing missed decisions uses their original
+  checkpoints and does not create another scored run.
+
 ## Motion Synchronization Rules
 
 Runtime motion must still obey frame determinism.
@@ -333,9 +366,27 @@ Persist locally:
 - recent custom input per lesson
 - playback speed preference
 
+Interview Lab additionally persists:
+
+- A per-lesson record of completed first-pass prediction runs and their last
+  and best scores. This is browser-local practice evidence, not a measure of
+  mastery, interview readiness or a certification; runs can use different
+  inputs and checkpoint counts.
+- One explicit frame pin per lesson, scoped to the approach, serialized
+  parsed input and frame count, with both its exact frame index and source
+  event id stored. Show a return-to-pin action only if that identity and
+  frame/event match the current verified run. A pin is not automatically
+  restored at startup and must not silently jump to a different scenario.
+
+Keep this data separate from player preferences. Malformed or unavailable
+browser storage must not block playback or practice; session-only changes may
+be lost on reload when storage is disabled. No account or synchronization is
+required.
+
 Do not persist:
 
-- current frame index across sessions for MVP
+- arbitrary current frame index across sessions (only the explicit pin above)
+- partial prediction rounds or transient review state
 - author mode enabled state
 
 ## Runtime Done Criteria

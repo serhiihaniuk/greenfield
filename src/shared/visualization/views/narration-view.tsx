@@ -1,4 +1,3 @@
-import { AnimatePresence, motion } from "motion/react"
 import {
   ArrowRightIcon,
   CheckCircle2Icon,
@@ -17,7 +16,6 @@ import type {
 } from "@/domains/projection/types"
 import { PrimitiveShell } from "@/shared/visualization/primitive-shell"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
-import { MOTION_TOKENS, useMotionContract } from "@/shared/motion/contract"
 import { cn } from "@/shared/lib/utils"
 
 const segmentClasses = {
@@ -239,8 +237,6 @@ export function NarrationCard({
   blocked,
   placeholder,
 }: NarrationCardProps) {
-  const { prefersReducedMotion } = useMotionContract()
-
   if (blocked || (!summary && segments.length === 0)) {
     return (
       <div className="rounded-xl border border-border/40 bg-muted/10 px-4 py-3">
@@ -279,18 +275,9 @@ export function NarrationCard({
       </div>
 
       <div className="px-4 pt-1 pb-3">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={frameId ?? summary}
-            className="text-sm leading-6 text-foreground"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-            transition={MOTION_TOKENS.shell}
-          >
-            <NarrationSegments summary={summary} segments={segments} />
-          </motion.p>
-        </AnimatePresence>
+        <p data-frame-id={frameId} className="text-sm leading-6 text-foreground">
+          <NarrationSegments summary={summary} segments={segments} />
+        </p>
       </div>
     </div>
   )

@@ -43,11 +43,86 @@ export const sequenceItemSchema = z.object({
 
 export type SequenceItem = z.infer<typeof sequenceItemSchema>
 
-export const sequencePrimitiveDataSchema = z.object({
-  items: z.array(sequenceItemSchema),
-  leadingLabel: z.string().optional(),
-  trailingLabel: z.string().optional(),
-})
+// An opt-in spatial ruler: symbols occupy intervals BETWEEN indexed boundaries.
+export const sequenceBoundaryTrackSchema = z
+  .object({
+    symbols: z.array(z.string().min(1)),
+    boundaries: z.array(
+      z.object({
+        id: z.string().min(1),
+        status: z.enum(["reachable", "blocked", "pending"]),
+        parentIndex: z.number().int().nonnegative().nullable(),
+      })
+    ),
+    intervals: z.array(
+      z.object({
+        start: z.number().int().nonnegative(),
+        end: z.number().int().positive(),
+        label: z.string().min(1),
+        tone: z.enum(["compare", "found", "error"]),
+      })
+    ),
+    context: z
+      .object({ label: z.string().min(1), items: z.array(z.string().min(1)) })
+      .optional(),
+    evidence: z.array(
+      z.object({
+        label: z.string().min(1),
+        value: z.string().min(1),
+        tone: z.enum(["default", "compare", "found", "error", "dim"]),
+      })
+    ),
+  })
+  .superRefine((track, ctx) => {
+    if (track.boundaries.length !== track.symbols.length + 1) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A boundary track needs one more boundary than symbols.",
+      })
+    }
+    for (const [index, boundary] of track.boundaries.entries()) {
+      if (boundary.parentIndex !== null && boundary.parentIndex >= index) {
+        ctx.addIssue({
+          code: "custom",
+          message: "A boundary parent must precede its child.",
+        })
+      }
+    }
+    for (const interval of track.intervals) {
+      if (
+        interval.start >= interval.end ||
+        interval.end >= track.boundaries.length
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Boundary-track interval must have valid ordered endpoints.",
+        })
+      }
+    }
+  })
+export type SequenceBoundaryTrack = z.infer<typeof sequenceBoundaryTrackSchema>
+
+export const sequencePrimitiveDataSchema = z
+  .object({
+    items: z.array(sequenceItemSchema),
+    leadingLabel: z.string().optional(),
+    trailingLabel: z.string().optional(),
+    boundaryTrack: sequenceBoundaryTrackSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.boundaryTrack &&
+      (data.items.length !== data.boundaryTrack.boundaries.length ||
+        data.items.some(
+          (item, index) => item.id !== data.boundaryTrack?.boundaries[index]?.id
+        ))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Boundary-track IDs must match sequence items in order.",
+      })
+    }
+  })
 
 export type SequencePrimitiveData = z.infer<typeof sequencePrimitiveDataSchema>
 

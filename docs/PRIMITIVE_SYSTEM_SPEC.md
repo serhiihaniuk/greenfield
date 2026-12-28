@@ -566,6 +566,32 @@ Must support:
 - result markers
 - compact row mode
 
+#### Opt-in sequence boundary track
+
+Use `SequenceView.data.boundaryTrack` for problems in which the state belongs
+to a prefix boundary, not the symbol at an array index. Ordinary sequences
+continue using their cell renderer. Word Break is the first consumer.
+
+- With n symbols there are n + 1 numbered boundaries. Symbol i is located
+  between boundaries i and i + 1; boundary i describes the prefix [0, i).
+- Sequence item identifiers must match the stable boundary identifiers in
+  order. The shared pointer layer uses these boundary anchors.
+- Every boundary carries an explicit `reachable`, `blocked`, or `pending`
+  status and an optional parent index (null when absent). A non-null parent
+  must precede its child.
+- Intervals have ordered, in-range boundary endpoints, a label, and a semantic
+  tone. An interval [start, end) spans the symbols between those boundaries,
+  not a pair of cells. Optional context and compact evidence are frame data
+  (for example dictionary members and the currently tested prefix).
+- The schema verifies the shape and endpoint references. Lesson-specific
+  verification must also validate the meaning of statuses, parent relations,
+  intervals, and evidence against the trace. Word Break independently checks
+  reachable prefixes, parent links, candidate acceptance and the terminal
+  segmentation witness, and verifies their projection in each frame.
+- The renderer owns the ruler and bracket geometry. Lesson authors supply
+  data, not custom drawings, hidden algorithm logic or layout coordinates.
+  Empty input still has boundary zero; the One Visual Change rule applies.
+
 ### StackView / QueueView
 
 Must support:

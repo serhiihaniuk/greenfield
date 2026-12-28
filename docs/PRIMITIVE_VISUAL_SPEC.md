@@ -365,6 +365,28 @@ Color is semantic, not decorative.
 - range highlights should feel continuous when possible
 - compared cells should be visually distinct from active pointer placement
 
+### Sequence boundary-track variant
+
+- For prefix-state problems, show numbered boundaries alternating with
+  symbols, with a state marker below each boundary. Never center a symbol on
+  a boundary index: that would conflate the input with its prefix state.
+- Make reachability readable without color: use true, false and ? labels
+  with the corresponding found, error and dim tones, plus a small legend.
+  Show a preceding parent as a compact index rather than an unexplained arrow.
+- Keep candidate and final-witness brackets aligned to their actual boundary
+  anchors. Apply the semantic tone consistently to the bracket and its symbols.
+  The final segmentation uses adjacent intervals for each word.
+- Keep dictionary/context chips and the candidate's actual decision evidence
+  in the same stage-core composition. The board remains the primary surface;
+  explanatory prose and code do not replace it.
+- Expand across the available stage width on desktop. Retain the same spatial
+  order and legible minimum columns on a phone. A longer input may scroll
+  horizontally inside its own ruler, but must not cause horizontal page
+  scroll. Context and evidence stay within the board width. The default
+  short example fits without ruler scrolling.
+- Reuse shared pointer anchors and transition semantics; a stationary pointer
+  stays attached to its boundary during a panel reflow.
+
 ## StackView Visual Rules
 
 ### Orientation

@@ -9,7 +9,7 @@ describe("problem selector catalog query", () => {
   it("returns all flagship lessons when the filter is empty", () => {
     const results = queryCatalog(entries, emptyCatalogFilter)
 
-    expect(results).toHaveLength(9)
+    expect(results).toHaveLength(10)
   })
 
   it("uses AND semantics across groups and OR semantics within a group", () => {

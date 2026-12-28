@@ -2,6 +2,9 @@ import { useEffect, useEffectEvent, useMemo, useState, useCallback } from "react
 import { useNavigate } from "react-router"
 import {
   BookOpenIcon,
+  PlayIcon,
+  PauseIcon,
+  EllipsisIcon,
   ChevronFirstIcon,
   ChevronLastIcon,
   ChevronLeftIcon,
@@ -12,8 +15,16 @@ import {
   SlidersHorizontalIcon,
 } from "lucide-react"
 
+import { buildCheckpoints } from "@/features/interview-lab/checkpoints"
+import { loadProgress, recordPractice } from "@/features/interview-lab/progress"
+import { PracticeCoach } from "@/features/interview-lab/practice-coach"
+import { StudyMap } from "@/features/interview-lab/study-map"
+import { LabHeader, type MobileView } from "@/features/interview-lab/lab-header"
+import { FramePin } from "@/features/interview-lab/frame-pin"
+import "@/features/interview-lab/lab.css"
 import { listLessons } from "@/domains/lessons/loaders"
 import { listCatalogEntries } from "@/domains/lessons/catalog"
+import { narrationPlainText } from "@/domains/projection/narration"
 import type { Frame } from "@/domains/projection/types"
 import { defineCodeTracePrimitiveFrameState } from "@/entities/visualization/primitives"
 import type { PrimitiveFrameState } from "@/entities/visualization/types"
@@ -198,6 +209,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     inputSource,
     selectedPresetId,
     rawInput,
+    parsedInput,
     trace,
     frames,
     currentFrameIndex,
@@ -223,6 +235,27 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     setPlaybackSpeed,
     toggleAuthorMode,
   } = useLessonPlayerStore((state) => state)
+
+  const [studyMapOpen, setStudyMapOpen] = useState(false)
+  const [practiceTrace, setPracticeTrace] = useState<Frame[] | null>(null)
+  const [mobileView, setMobileView] = useState<MobileView>("trace")
+  const [studyProgress, setStudyProgress] = useState(loadProgress)
+  const practicing = practiceTrace === frames && frames.length > 0 && verification?.isValid === true
+  const checkpoints = useMemo(() =>
+    verification?.isValid && lesson ? buildCheckpoints(lesson.id, trace, frames) : [],
+    [lesson, frames, trace, verification])
+  const eventIds = useMemo(() => frames.map((f) => f.sourceEventId), [frames])
+  const pinIdentity = useMemo(() => JSON.stringify([approachId, parsedInput, frames.length]), [approachId, parsedInput, frames.length])
+  const closePractice = useCallback(() => {
+    setPracticeTrace(null)
+    window.requestAnimationFrame(() => document.getElementById("lab-practice-trigger")?.focus({preventScroll:true}))
+  }, [])
+  useEffect(() => {
+    if (!practicing) return
+    const handleKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.preventDefault(); closePractice() } }
+    window.addEventListener("keydown", handleKey)
+    return () => window.removeEventListener("keydown", handleKey)
+  }, [practicing, closePractice])
 
   const [codePresentation, setCodePresentation] = useState<CodePresentation>()
   const [presetStudioOpen, setPresetStudioOpen] = useState(false)
@@ -424,9 +457,12 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     () => buildLessonCommandPalette(),
     []
   )
+  // A palette choice is dispatched after the palette closes. Keyboard commands
+  // still use the real modal state and cannot advance the trace behind it.
+  const paletteContext = useMemo(() => ({ ...commandContext, commandOpen: false }), [commandContext])
   const paletteGroups = useMemo(
-    () => Object.entries(groupVisibleCommands(paletteCommands, commandContext)),
-    [commandContext, paletteCommands]
+    () => Object.entries(groupVisibleCommands(paletteCommands, paletteContext)),
+    [paletteContext, paletteCommands]
   )
   const hotkeyCommands = useMemo(
     () => STATIC_COMMANDS.filter((command) => command.shortcuts?.length),
@@ -444,7 +480,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
     []
   )
 
-  useCommandHotkeys(hotkeyCommands, commandContext)
+  useCommandHotkeys(practicing || studyMapOpen ? [] : hotkeyCommands, commandContext)
 
   const runCommand = useCallback(
     (command: AppCommand<LessonPlayerCommandContext>) => {
@@ -468,8 +504,26 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
   const shortcutsCommand = commandById.get("toggle-hotkeys")
 
   return (
-    <main className="mx-auto flex h-svh max-w-960 flex-col overflow-hidden bg-background text-foreground">
-      <div className="relative min-h-0 flex-1">
+    <main className="lab-shell mx-auto flex h-svh max-w-960 flex-col overflow-hidden bg-background text-foreground" data-mobile-view={mobileView === "context" && !hasSecondaryStage ? "trace" : mobileView}>
+      <LabHeader
+        title={lesson?.title}
+        lessonId={lesson?.id}
+        practicing={practicing}
+        canPredict={checkpoints.length > 0 && verification?.isValid === true && !authorMode}
+        mobileView={mobileView}
+        onMobileView={setMobileView}
+        hasSecondaryStage={hasSecondaryStage}
+        onShowMap={() => { pause(); setStudyProgress(loadProgress()); setStudyMapOpen(true) }}
+        onExit={closePractice}
+        onStart={() => {
+          if (!checkpoints[0]) return
+          pause()
+          scrubTo(checkpoints[0].before)
+          setMobileView("trace")
+          setPracticeTrace(frames)
+        }}
+      />
+      <div className="lab-workspace relative min-h-0 flex-1">
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel
             id="left"
@@ -483,6 +537,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
               data-testid="support-column"
               className="flex h-full min-h-0 flex-col"
             >
+              <div className="lab-rail-label"><span className="lab-kicker">Execution notes</span><span className="lab-index">{activeFrame?.codeLine ?? ""}</span></div>
               {hasSupportPrimitives ? (
                 <div
                   data-testid="support-primitives-region"
@@ -515,6 +570,11 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
                       : "Load a lesson to begin playback."
                   }
                 />
+                {!learnerModeBlocked && activeFrame?.narration.reason && <details className="lab-why">
+                  <summary>Why this step?</summary>
+                  <p>{narrationPlainText(activeFrame.narration.reason.segments)}</p>
+                  {activeFrame.narration.implication && <p>{narrationPlainText(activeFrame.narration.implication.segments)}</p>}
+                </details>}
               </div>
 
               <div
@@ -723,7 +783,10 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
         ) : null}
       </div>
 
-      <footer className="flex h-12 shrink-0 items-center gap-1 border-t border-border/40 px-2">
+      {!practicing && activeFrame && !learnerModeBlocked && <p className="lab-mobile-caption"><span>{activeFrame.codeLine}</span>{activeFrame.narration.summary}</p>}
+      {practicing && lesson ? <PracticeCoach checkpoints={checkpoints} scrubTo={scrubTo} onClose={closePractice}
+        onComplete={(correct, total) => setStudyProgress(recordPractice(lesson.id, correct, total))}/> : null}
+      <footer hidden={practicing} className="lab-footer flex h-12 shrink-0 items-center gap-1 border-t border-border/40 px-2">
         <Button
           size="sm"
           variant="default"
@@ -735,7 +798,7 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           aria-label="Open problem selector"
         >
           <BookOpenIcon data-icon="inline-start" />
-          <span className="truncate">{lesson?.title ?? "Current lesson"}</span>
+          <span className="truncate">Browse lessons</span>
           <CommandShortcutHints command={problemSelectorCommand} />
         </Button>
 
@@ -777,7 +840,12 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
 
         <div className="mx-1 h-5 border-l border-border/30" />
 
-        <div className="flex items-center gap-0.5">
+        <div className="lab-transport flex items-center gap-0.5">
+          <Button size="icon-sm" variant="ghost" aria-label={playbackStatus === "playing" ? "Pause playback" : "Play trace"}
+            disabled={learnerModeBlocked || frames.length < 2} onClick={() => {
+              if (playbackStatus !== "playing" && currentFrameIndex === frames.length - 1) jumpToFirst()
+              togglePlayback()
+            }}>{playbackStatus === "playing" ? <PauseIcon/> : <PlayIcon/>}</Button>
           <Tooltip>
             <TooltipTrigger
               render={
@@ -960,9 +1028,13 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
           </TooltipContent>
         </Tooltip>
 
+        {lesson && activeFrame && verification?.isValid && <FramePin key={lesson.id + pinIdentity} lesson={lesson.id} run={pinIdentity} eventIds={eventIds} index={currentFrameIndex} onJump={scrubTo}/>}
+        <button className="lab-mobile-more" type="button" aria-label="Workspace actions" onClick={() => setCommandOpen(true)}><EllipsisIcon size={18}/></button>
         <ThemeCustomizer className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground" />
       </footer>
 
+      <StudyMap open={studyMapOpen} onOpenChange={setStudyMapOpen} entries={catalogEntries} activeLessonId={lesson?.id} progress={studyProgress}
+        onChoose={(slug) => { setStudyMapOpen(false); setMobileView("trace"); navigate("/lessons/" + slug) }}/>
       <CommandDialog
         open={commandOpen}
         onOpenChange={setCommandOpen}
@@ -979,10 +1051,10 @@ export function LessonPlayer({ lessonId }: LessonPlayerProps) {
                   key={command.id}
                   value={`${command.title} ${command.description ?? ""}`}
                   keywords={command.keywords}
-                  disabled={commandDisabled(command, commandContext)}
+                  disabled={commandDisabled(command, paletteContext)}
                   onSelect={() => {
                     setCommandOpen(false)
-                    runCommand(command)
+                    if (isCommandEnabled(command, paletteContext)) command.run(paletteContext)
                   }}
                 >
                   <div className="min-w-0 space-y-0.5">
