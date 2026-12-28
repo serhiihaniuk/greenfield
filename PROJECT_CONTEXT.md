@@ -116,6 +116,8 @@ Phase 7 author-mode foundation is complete.
 Phase 8 flagship lesson expansion is complete.
 Phase 9 hardening is now active.
 
+**Interview Lab update.** Ten verified lessons are registered, including Rotting Oranges and Word Break. The optional Study map, prediction drill, and per-input frame pins sit above the canonical player; they do not introduce a parallel simulator. Progress is lesson-local browser data, never a certification. Word Break's prefix-state decisions are independently verified and have dedicated goldens. See the README for a concrete first session.
+
 Completed so far:
 
 - greenfield workspace created

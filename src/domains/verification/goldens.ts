@@ -82,6 +82,12 @@ function summarizePrimitiveData(primitive: PrimitiveFrameState) {
           label: item.label,
           detail: item.detail,
         })),
+        ...((primitive.data as { boundaryTrack?: unknown }).boundaryTrack
+          ? {
+              boundaryTrack: (primitive.data as { boundaryTrack: unknown })
+                .boundaryTrack,
+            }
+          : {}),
       }
     case "state":
       return {

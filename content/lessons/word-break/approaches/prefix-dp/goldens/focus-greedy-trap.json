@@ -1,0 +1,2336 @@
+{
+  "frames": [
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L1",
+      "id": "frame-1",
+      "narrationSummary": "One DP cell per prefix boundary.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [],
+              "intervals": [],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "?"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "?"
+              },
+              {
+                "detail": "2 · b",
+                "id": "boundary-2",
+                "label": "?"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-0",
+              "tone": "primary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "—",
+              "dictionary hit?": "?",
+              "dp[start]": "?",
+              "parent": "—",
+              "prefix": "∅"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-1",
+      "visualChangeType": "mutate"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L2",
+      "id": "frame-2",
+      "narrationSummary": "The empty prefix is reachable.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [],
+              "intervals": [],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "?"
+              },
+              {
+                "detail": "2 · b",
+                "id": "boundary-2",
+                "label": "?"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-0",
+              "tone": "primary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "—",
+              "dictionary hit?": "?",
+              "dp[start]": "?",
+              "parent": "—",
+              "prefix": "∅"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-2",
+      "visualChangeType": "mutate"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L6",
+      "id": "frame-3",
+      "narrationSummary": "Reject \"a\": not in the dictionary.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"a\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "error",
+                  "value": "false"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 1,
+                  "label": "\"a\"",
+                  "start": 0,
+                  "tone": "compare"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "?"
+              },
+              {
+                "detail": "2 · b",
+                "id": "boundary-2",
+                "label": "?"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-1",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-1",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "active",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"a\"",
+              "dictionary hit?": "false",
+              "dp[start]": "true",
+              "parent": "—",
+              "prefix": "a"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-3",
+      "visualChangeType": "compare"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L10",
+      "id": "frame-4",
+      "narrationSummary": "Commit dp[1] = false.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"a\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "error",
+                  "value": "false"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 1,
+                  "label": "\"a\"",
+                  "start": 0,
+                  "tone": "error"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b",
+                "id": "boundary-2",
+                "label": "?"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-1",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "done",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"a\"",
+              "dictionary hit?": "false",
+              "dp[start]": "true",
+              "parent": "—",
+              "prefix": "a"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-4",
+      "visualChangeType": "mutate"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L6",
+      "id": "frame-5",
+      "narrationSummary": "Accept \"ab\": it matches and dp[0] is true.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"ab\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "found",
+                  "value": "true"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 2,
+                  "label": "\"ab\"",
+                  "start": 0,
+                  "tone": "compare"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b",
+                "id": "boundary-2",
+                "label": "?"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-2",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-2",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "active",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"ab\"",
+              "dictionary hit?": "true",
+              "dp[start]": "true",
+              "parent": "—",
+              "prefix": "ab"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-5",
+      "visualChangeType": "compare"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L10",
+      "id": "frame-6",
+      "narrationSummary": "Commit dp[2] = true.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"ab\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "found",
+                  "value": "true"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 2,
+                  "label": "\"ab\"",
+                  "start": 0,
+                  "tone": "found"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-2",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "dim"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-2",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "parent",
+              "placement": "bottom",
+              "status": "done",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"ab\"",
+              "dictionary hit?": "true",
+              "dp[start]": "true",
+              "parent": 0,
+              "prefix": "ab"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-6",
+      "visualChangeType": "mutate"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L6",
+      "id": "frame-7",
+      "narrationSummary": "Accept \"abc\": it matches and dp[0] is true.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": null,
+                  "status": "pending"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"abc\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "found",
+                  "value": "true"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 3,
+                  "label": "\"abc\"",
+                  "start": 0,
+                  "tone": "compare"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c",
+                "id": "boundary-3",
+                "label": "?"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-3",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-3",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "active",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"abc\"",
+              "dictionary hit?": "true",
+              "dp[start]": "true",
+              "parent": "—",
+              "prefix": "abc"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-7",
+      "visualChangeType": "compare"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L10",
+      "id": "frame-8",
+      "narrationSummary": "Commit dp[3] = true.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"abc\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "found",
+                  "value": "true"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 3,
+                  "label": "\"abc\"",
+                  "start": 0,
+                  "tone": "found"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c ←0",
+                "id": "boundary-3",
+                "label": "true"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "found"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-3",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-4",
+              "tone": "dim"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-3",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "parent",
+              "placement": "bottom",
+              "status": "done",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"abc\"",
+              "dictionary hit?": "true",
+              "dp[start]": "true",
+              "parent": 0,
+              "prefix": "abc"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-8",
+      "visualChangeType": "mutate"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L6",
+      "id": "frame-9",
+      "narrationSummary": "Reject \"abcd\": not in the dictionary.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"abcd\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "error",
+                  "value": "false"
+                },
+                {
+                  "label": "Origin dp[0]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 4,
+                  "label": "\"abcd\"",
+                  "start": 0,
+                  "tone": "compare"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c ←0",
+                "id": "boundary-3",
+                "label": "true"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-4",
+              "tone": "compare"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-4",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "active",
+              "targetId": "boundary-0",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"abcd\"",
+              "dictionary hit?": "false",
+              "dp[start]": "true",
+              "parent": "—",
+              "prefix": "abcd"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-9",
+      "visualChangeType": "compare"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L6",
+      "id": "frame-10",
+      "narrationSummary": "Reject \"bcd\": not in the dictionary.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"bcd\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "error",
+                  "value": "false"
+                },
+                {
+                  "label": "Origin dp[1]",
+                  "tone": "error",
+                  "value": "false"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 4,
+                  "label": "\"bcd\"",
+                  "start": 1,
+                  "tone": "compare"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c ←0",
+                "id": "boundary-3",
+                "label": "true"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-4",
+              "tone": "compare"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-4",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "active",
+              "targetId": "boundary-1",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"bcd\"",
+              "dictionary hit?": "false",
+              "dp[start]": "false",
+              "parent": "—",
+              "prefix": "abcd"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-10",
+      "visualChangeType": "compare"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L6",
+      "id": "frame-11",
+      "narrationSummary": "Accept \"cd\": it matches and dp[2] is true.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": null,
+                  "status": "pending"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"cd\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "found",
+                  "value": "true"
+                },
+                {
+                  "label": "Origin dp[2]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 4,
+                  "label": "\"cd\"",
+                  "start": 2,
+                  "tone": "compare"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c ←0",
+                "id": "boundary-3",
+                "label": "true"
+              },
+              {
+                "detail": "4 · d",
+                "id": "boundary-4",
+                "label": "?"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-2",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "compare"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-4",
+              "tone": "compare"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-4",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "start",
+              "placement": "bottom",
+              "status": "active",
+              "targetId": "boundary-2",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"cd\"",
+              "dictionary hit?": "true",
+              "dp[start]": "true",
+              "parent": "—",
+              "prefix": "abcd"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-11",
+      "visualChangeType": "compare"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L10",
+      "id": "frame-12",
+      "narrationSummary": "Commit dp[4] = true.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": 2,
+                  "status": "reachable"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [
+                {
+                  "label": "Candidate",
+                  "tone": "compare",
+                  "value": "\"cd\""
+                },
+                {
+                  "label": "Dictionary hit?",
+                  "tone": "found",
+                  "value": "true"
+                },
+                {
+                  "label": "Origin dp[2]",
+                  "tone": "found",
+                  "value": "true"
+                }
+              ],
+              "intervals": [
+                {
+                  "end": 4,
+                  "label": "\"cd\"",
+                  "start": 2,
+                  "tone": "found"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c ←0",
+                "id": "boundary-3",
+                "label": "true"
+              },
+              {
+                "detail": "4 · d ←2",
+                "id": "boundary-4",
+                "label": "true"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-2",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "found"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-4",
+              "tone": "found"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "active",
+              "targetId": "boundary-4",
+              "tone": "primary"
+            },
+            {
+              "id": "start",
+              "label": "parent",
+              "placement": "bottom",
+              "status": "done",
+              "targetId": "boundary-2",
+              "tone": "secondary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "—",
+              "candidate": "\"cd\"",
+              "dictionary hit?": "true",
+              "dp[start]": "true",
+              "parent": 2,
+              "prefix": "abcd"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-12",
+      "visualChangeType": "mutate"
+    },
+    {
+      "checks": [
+        "code-line-sync"
+      ],
+      "codeLine": "L12",
+      "id": "frame-13",
+      "narrationSummary": "Return true: ab | cd.",
+      "primitives": [
+        {
+          "annotations": [],
+          "data": {
+            "boundaryTrack": {
+              "boundaries": [
+                {
+                  "id": "boundary-0",
+                  "parentIndex": null,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-1",
+                  "parentIndex": null,
+                  "status": "blocked"
+                },
+                {
+                  "id": "boundary-2",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-3",
+                  "parentIndex": 0,
+                  "status": "reachable"
+                },
+                {
+                  "id": "boundary-4",
+                  "parentIndex": 2,
+                  "status": "reachable"
+                }
+              ],
+              "context": {
+                "items": [
+                  "abc",
+                  "ab",
+                  "cd"
+                ],
+                "label": "Dictionary"
+              },
+              "evidence": [],
+              "intervals": [
+                {
+                  "end": 2,
+                  "label": "ab",
+                  "start": 0,
+                  "tone": "found"
+                },
+                {
+                  "end": 4,
+                  "label": "cd",
+                  "start": 2,
+                  "tone": "found"
+                }
+              ],
+              "symbols": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ]
+            },
+            "items": [
+              {
+                "detail": "0 · ∅",
+                "id": "boundary-0",
+                "label": "true"
+              },
+              {
+                "detail": "1 · a",
+                "id": "boundary-1",
+                "label": "false"
+              },
+              {
+                "detail": "2 · b ←0",
+                "id": "boundary-2",
+                "label": "true"
+              },
+              {
+                "detail": "3 · c ←0",
+                "id": "boundary-3",
+                "label": "true"
+              },
+              {
+                "detail": "4 · d ←2",
+                "id": "boundary-4",
+                "label": "true"
+              }
+            ]
+          },
+          "highlights": [
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-0",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-1",
+              "tone": "error"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-2",
+              "tone": "found"
+            },
+            {
+              "emphasis": "normal",
+              "targetId": "boundary-3",
+              "tone": "found"
+            },
+            {
+              "emphasis": "strong",
+              "targetId": "boundary-4",
+              "tone": "found"
+            }
+          ],
+          "id": "prefix-boundaries",
+          "kind": "sequence",
+          "pointers": [
+            {
+              "id": "end",
+              "label": "end",
+              "placement": "top",
+              "status": "done",
+              "targetId": "boundary-4",
+              "tone": "primary"
+            }
+          ],
+          "title": "Prefix boundaries",
+          "viewportRole": "primary"
+        },
+        {
+          "annotations": [],
+          "data": {
+            "values": {
+              "answer": "true",
+              "candidate": "—",
+              "dictionary hit?": "?",
+              "dp[start]": "?",
+              "parent": 2,
+              "prefix": "abcd"
+            }
+          },
+          "highlights": [],
+          "id": "candidate-state",
+          "kind": "state",
+          "pointers": [],
+          "title": "Candidate & dictionary",
+          "viewportRole": "support"
+        }
+      ],
+      "sourceEventId": "event-13",
+      "visualChangeType": "result"
+    }
+  ],
+  "trace": [
+    {
+      "codeLine": "L1",
+      "id": "event-1",
+      "type": "start"
+    },
+    {
+      "codeLine": "L2",
+      "id": "event-2",
+      "type": "base-case"
+    },
+    {
+      "codeLine": "L6",
+      "id": "event-3",
+      "type": "compare"
+    },
+    {
+      "codeLine": "L10",
+      "id": "event-4",
+      "type": "mutate"
+    },
+    {
+      "codeLine": "L6",
+      "id": "event-5",
+      "type": "compare"
+    },
+    {
+      "codeLine": "L10",
+      "id": "event-6",
+      "type": "mutate"
+    },
+    {
+      "codeLine": "L6",
+      "id": "event-7",
+      "type": "compare"
+    },
+    {
+      "codeLine": "L10",
+      "id": "event-8",
+      "type": "mutate"
+    },
+    {
+      "codeLine": "L6",
+      "id": "event-9",
+      "type": "compare"
+    },
+    {
+      "codeLine": "L6",
+      "id": "event-10",
+      "type": "compare"
+    },
+    {
+      "codeLine": "L6",
+      "id": "event-11",
+      "type": "compare"
+    },
+    {
+      "codeLine": "L10",
+      "id": "event-12",
+      "type": "mutate"
+    },
+    {
+      "codeLine": "L12",
+      "id": "event-13",
+      "type": "result"
+    },
+    {
+      "codeLine": "L12",
+      "id": "event-14",
+      "type": "complete"
+    }
+  ]
+}

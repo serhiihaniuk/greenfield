@@ -10,6 +10,8 @@ import { rottingOrangesLesson } from "./rotting-oranges/lesson"
 import { slidingWindowMaximumLesson } from "./sliding-window-maximum/lesson"
 import { treeDfsTraversalLesson } from "./tree-dfs-traversal/lesson"
 
+import { wordBreakLesson } from "./word-break/lesson"
+
 export const lessonDefinitions: AnyLessonDefinition[] = [
   binarySearchLesson,
   coinChangeLesson,
@@ -20,6 +22,7 @@ export const lessonDefinitions: AnyLessonDefinition[] = [
   rottingOrangesLesson,
   slidingWindowMaximumLesson,
   treeDfsTraversalLesson,
+  wordBreakLesson,
 ]
 
 export const lessonRegistry = createLessonRegistry(lessonDefinitions)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { CheckIcon, PaletteIcon } from "lucide-react"
 
+import { readSetting, writeSetting } from "@/shared/lib/browser-settings"
 import { cn } from "@/shared/lib/utils"
 import {
   Popover,
@@ -48,7 +49,7 @@ function applyPreset(preset: (typeof COLOR_PRESETS)[number]) {
 }
 
 function restoreSavedPreset(): PresetName {
-  const saved = localStorage.getItem(STORAGE_KEY)
+  const saved = readSetting(STORAGE_KEY)
   const preset = COLOR_PRESETS.find((p) => p.name === saved)
   if (preset) {
     applyPreset(preset)
@@ -70,7 +71,7 @@ export function ThemeCustomizer({ className }: { className?: string }) {
   const select = useCallback((preset: (typeof COLOR_PRESETS)[number]) => {
     setActive(preset.name)
     applyPreset(preset)
-    localStorage.setItem(STORAGE_KEY, preset.name)
+    writeSetting(STORAGE_KEY, preset.name)
   }, [])
 
   return (

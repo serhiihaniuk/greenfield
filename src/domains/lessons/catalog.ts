@@ -110,6 +110,15 @@ const catalogDescriptors = [
     status: "flagship",
     featuredRank: 7,
   },
+  {
+    lessonId: "word-break",
+    category: "dynamic-programming",
+    difficulty: "medium",
+    mechanisms: ["prefix-dp"],
+    summary: "See why a matching dictionary word only extends a reachable prefix.",
+    status: "flagship",
+    featuredRank: 9,
+  },
 ] as const satisfies readonly CatalogDescriptor[]
 
 const descriptorByLessonId = new Map<string, CatalogDescriptor>(
@@ -156,6 +165,7 @@ export const mechanismLabels: Record<Mechanism, string> = {
   "monotonic-deque": "Monotonic Deque",
   "sliding-window": "Sliding Window",
   "rolling-dp": "Rolling DP",
+  "prefix-dp": "Prefix DP",
 }
 
 export function listCatalogEntries(): CatalogEntry[] {
