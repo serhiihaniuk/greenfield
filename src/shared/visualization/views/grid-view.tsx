@@ -302,7 +302,9 @@ export function GridView({
   const showRows = primitive.data.coordinateLabels?.rows ?? false
   const showCols = primitive.data.coordinateLabels?.cols ?? false
 
-  const cellSize = Math.round(
+  // Floor the available cell budget; rounding up across every row or
+  // column can create a self-induced scrollbar and camera feedback.
+  const cellSize = Math.floor(
     Math.max(
       56,
       Math.min(

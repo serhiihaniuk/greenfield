@@ -145,6 +145,16 @@ move any surrounding section. Viewport resize, selecting a new input,
 user-controlled focus/collapse, and opening another workspace mode are
 intentional layout transitions, not incidental playback motion.
 
+Classic scrollbars can change both measured camera axes. Quantize the
+ResizeObserver content box **downward** to whole CSS pixels, and floor all
+constrained per-node/cell budgets before multiplying across levels or
+rows. Rounding a fitting diagram upward can create an artificial scrollbar,
+shrink the observed area, and alternate the two layouts on every animation
+frame even while playback is paused. The observer publishes only changed
+sizes; a captured viewport must not depend on permanent scrollbars or hide
+real overflowing contents. Regressions include classic non-overlay scrollbars,
+scaled desktop pixels, fractional camera boundaries and actual paused runs.
+
 The browser regression contract checks complete preset and custom traces
 across desktop and phone sizes with a 1.5 CSS-pixel maximum anchored-region
 drift; spatial tests also check world-local node positions and drawing

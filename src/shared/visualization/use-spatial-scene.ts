@@ -7,30 +7,52 @@ export function useSpatialScene(
 ) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(initial)
+  const measured = useRef(initial)
   useLayoutEffect(() => {
     const node = ref.current
     if (!node) return
-    const update = () => {
-      const width = node.clientWidth
-      const height = node.clientHeight
-      if (width > 0 && height > 0)
-        setSize((prev) =>
-          prev.width === width && prev.height === height
-            ? prev
-            : { width, height }
+    const publish = (width: number, height: number) => {
+      // A clientWidth/clientHeight read is integer-rounded by the browser.
+      // Never round *up* the usable fractional CSS-pixel box: drawing even
+      // a fraction outside it can trigger a real classic scrollbar. That
+      // would shrink the opposite axis and feed another layout back into RO.
+      if (!Number.isFinite(width) || !Number.isFinite(height)) return
+      const next = { width: Math.floor(width), height: Math.floor(height) }
+      if (next.width <= 0 || next.height <= 0) return
+      if (
+        measured.current.width === next.width &&
+        measured.current.height === next.height
+      )
+        return
+      measured.current = next
+      setSize(next)
+    }
+    const measureFallback = () => {
+      // The exact fractional measurement has not arrived (or RO is absent).
+      // One conservative CSS pixel covers integer client-size rounding.
+      if (node.clientWidth > 0 && node.clientHeight > 0)
+        publish(
+          Math.max(1, node.clientWidth - 1),
+          Math.max(1, node.clientHeight - 1)
         )
     }
-    update()
-    // ResizeObserver measures the final CSS camera; a window resize listener
-    // also covers changes to responsive camera rules in the same frame.
-    window.addEventListener("resize", update)
-    const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null
-    observer?.observe(node)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener("resize", update)
+    measureFallback()
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measureFallback)
+      return () => window.removeEventListener("resize", measureFallback)
     }
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries.find((candidate) => candidate.target === node)
+      if (!entry) return
+      // RO's content box is measured in CSS pixels and reflects real
+      // scrollbar occupancy. Do not mix it with an integer resize listener.
+      publish(
+        Math.min(entry.contentRect.width, node.clientWidth),
+        Math.min(entry.contentRect.height, node.clientHeight)
+      )
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
   }, [])
   return { ref, size }
 }

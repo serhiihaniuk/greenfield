@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { layoutCallTree } from "./call-tree-layout"
+import { layoutCallTree, sizeCallTreeNodes } from "./call-tree-layout"
 import { layoutTree } from "./tree-layout"
 
 describe("tidy call tree geometry", () => {
@@ -51,6 +51,48 @@ describe("tidy call tree geometry", () => {
       const parent = tidy.nodes.find((n) => n.id === edge.sourceId)!
       const child = tidy.nodes.find((n) => n.id === edge.targetId)!
       expect(child.y - parent.y).toBe(levelHeight)
+    }
+  })
+})
+
+describe("call-tree native pixel budget", () => {
+  it("does not round a fitting five-to-ten-level run over the viewport boundary", () => {
+    for (let levels = 1; levels <= 10; levels += 1) {
+      const minimumHeight = 36 + levels * 76 + (levels - 1) * 16
+      for (let height = minimumHeight; height < 1200; height += 1) {
+        const { nodeHeight, levelGap } = sizeCallTreeNodes(
+          { width: 1531, height },
+          9,
+          levels
+        )
+        expect(
+          36 + levels * nodeHeight + (levels - 1) * levelGap
+        ).toBeLessThanOrEqual(height)
+        expect(nodeHeight).toBeGreaterThanOrEqual(76)
+      }
+    }
+  })
+  it("preserves readable native cells when the run genuinely requires panning", () => {
+    const { nodeWidth, nodeHeight, levelGap } = sizeCallTreeNodes(
+      { width: 350, height: 300 },
+      12,
+      9
+    )
+    expect(nodeWidth).toBe(132)
+    expect(nodeHeight).toBe(76)
+    expect(levelGap).toBe(16)
+  })
+  it("does not round a width-constrained leaf envelope upward", () => {
+    for (let leaves = 1; leaves <= 12; leaves += 1) {
+      const minimumWidth = 36 + leaves * (132 + 22)
+      for (let width = minimumWidth; width < 2200; width += 1) {
+        const { nodeWidth } = sizeCallTreeNodes(
+          { width, height: 900 },
+          leaves,
+          7
+        )
+        expect(36 + leaves * (nodeWidth + 22)).toBeLessThanOrEqual(width)
+      }
     }
   })
 })

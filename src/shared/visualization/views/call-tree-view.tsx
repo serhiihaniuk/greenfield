@@ -1,7 +1,10 @@
 import type { CallTreePrimitiveFrameState } from "@/entities/visualization/primitives"
 import { EdgeLayer } from "@/shared/visualization/edge-layer"
 import { ExecutionTokenMark } from "@/shared/visualization/execution-token-mark"
-import { layoutCallTree } from "@/shared/visualization/layouts/call-tree-layout"
+import {
+  layoutCallTree,
+  sizeCallTreeNodes,
+} from "@/shared/visualization/layouts/call-tree-layout"
 import { fitSpatialPoints } from "@/shared/visualization/layouts/spatial-fit"
 import {
   useSpatialFocus,
@@ -36,33 +39,11 @@ export function CallTreeView({
     1,
     geometry.filter((node) => !parents.has(node.id)).length
   )
-  // Wide worlds grow sparse calls, while branch-heavy trees retain a stable
-  // readable minimum instead of widening all 19 calls unnecessarily.
-  const nodeWidth = Math.round(
-    Math.max(
-      132,
-      Math.min(186, size.width / 5.2, (size.width - 36) / leaves - 22)
-    )
-  )
   const levels = Math.max(1, ...structure.nodes.map((node) => node.depth + 1))
-  // Keep the normal five-level preset inside a 900px desktop workspace
-  // without reducing readable call faces. Deeper runs intentionally pan.
-  const levelGap = Math.max(
-    16,
-    Math.min(
-      26,
-      Math.floor((size.height - 36 - levels * 76) / Math.max(1, levels - 1))
-    )
-  )
-  const nodeHeight = Math.round(
-    Math.max(
-      76,
-      Math.min(
-        100,
-        size.height / 4.2,
-        (size.height - 36 - (levels - 1) * levelGap) / levels
-      )
-    )
+  const { nodeWidth, nodeHeight, levelGap } = sizeCallTreeNodes(
+    size,
+    leaves,
+    levels
   )
   const layout = layoutCallTree(geometry, {
     levelHeight: nodeHeight + levelGap,
